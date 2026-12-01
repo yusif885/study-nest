@@ -1,6 +1,8 @@
 # Study Nest
 
-A small, installable study and homework organizer. The Study section keeps subjects, numbered chapters and parts, notes, formulas, and touch-drawn sketches. Homework is a separate section for tasks, subjects, due dates, and completion tracking. All study and homework data stays on this device.
+A small, installable study and homework organizer. Study materials follow **Subject → Chapter → Part → Topic**. Notes, formulas, and touch-drawn sketches are available inside topics. Use Edit mode to add, change, or remove content; normal reading stays uncluttered. Subject colors can be chosen freely.
+
+Progress is a separate page where chapters can be marked complete manually. Homework tracks tasks, subjects, due dates, and completion. Settings include appearance and backup controls. All study and homework data stays on this device.
 
 Homework reminders use browser notifications while the app is open. Notifications after closing the app need an online push service, which is not configured in this local-only version.
 

@@ -1,6 +1,5 @@
 const STORAGE_KEY = "study-nest-data-v1";
 const THEME_KEY = "study-nest-theme";
-const ACCENT_KEY = "study-nest-accent";
 const COLORS = [
   { id: "violet", name: "Violet", dot: "#8b81ed", light: "#6d63d9", lightText: "#554bc3", lightSoft: "#eeedff", dark: "#7266c2", darkText: "#c0b8ff", darkSoft: "#302d49" },
   { id: "blue", name: "Blue", dot: "#5590da", light: "#3975c2", lightText: "#2c5e9f", lightSoft: "#eaf2ff", dark: "#4777b4", darkText: "#b5d0ff", darkSoft: "#26364f" },
@@ -13,6 +12,10 @@ const COLORS = [
 const elements = {
   subjectList: document.querySelector("#subject-list"),
   mobileSubjects: document.querySelector("#mobile-subjects"),
+  subjectDrawer: document.querySelector("#subject-drawer"),
+  subjectMenuToggle: document.querySelector("#subject-menu-toggle"),
+  mobileAddSubject: document.querySelector("#mobile-add-subject"),
+  addSubject: document.querySelector("#add-subject"),
   sidebarStudySection: document.querySelector("#study-sidebar-section"),
   content: document.querySelector("#content"),
   mainContent: document.querySelector(".main-content"),
@@ -28,7 +31,7 @@ const elements = {
 
 const themeColor = document.querySelector('meta[name="theme-color"]');
 let themePreference = readThemePreference();
-let accentColor = readAccentColor();
+let isEditMode = false;
 
 function isHexColor(value) {
   return typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
@@ -44,16 +47,6 @@ function readThemePreference() {
   }
 }
 
-function readAccentColor() {
-  try {
-    const saved = localStorage.getItem(ACCENT_KEY);
-    return isHexColor(saved) ? saved : "";
-  } catch (error) {
-    console.error("Could not read your accent color.", error);
-    return "";
-  }
-}
-
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const isDark = theme === "dark";
@@ -61,14 +54,15 @@ function applyTheme(theme) {
   const subjectIndex = subject ? data.subjects.indexOf(subject) : 0;
   const palette = COLORS.find(color => color.id === subject?.color) || COLORS[Math.max(subjectIndex, 0) % COLORS.length];
   const rootStyle = document.documentElement.style;
-  if (accentColor) {
-    rootStyle.setProperty("--purple", isDark ? `color-mix(in srgb, ${accentColor} 78%, white)` : accentColor);
+  if (isHexColor(subject?.color)) {
+    const customColor = subject.color;
+    rootStyle.setProperty("--purple", isDark ? `color-mix(in srgb, ${customColor} 78%, white)` : customColor);
     rootStyle.setProperty("--purple-dark", isDark
-      ? `color-mix(in srgb, ${accentColor} 58%, white)`
-      : `color-mix(in srgb, ${accentColor} 76%, #20243a)`);
+      ? `color-mix(in srgb, ${customColor} 58%, white)`
+      : `color-mix(in srgb, ${customColor} 76%, #20243a)`);
     rootStyle.setProperty("--purple-soft", isDark
-      ? `color-mix(in srgb, ${accentColor} 20%, #1d1e2c)`
-      : `color-mix(in srgb, ${accentColor} 13%, white)`);
+      ? `color-mix(in srgb, ${customColor} 20%, #1d1e2c)`
+      : `color-mix(in srgb, ${customColor} 13%, white)`);
   } else {
     rootStyle.setProperty("--purple", isDark ? palette.dark : palette.light);
     rootStyle.setProperty("--purple-dark", isDark ? palette.darkText : palette.lightText);
@@ -122,17 +116,32 @@ function loadData() {
 }
 
 function isValidData(value) {
-  return Boolean(value && Array.isArray(value.subjects) && value.subjects.every(subject =>
-    subject && typeof subject.id === "string" && typeof subject.name === "string" &&
-    (subject.color === undefined || COLORS.some(color => color.id === subject.color)) &&
-    Array.isArray(subject.chapters) && subject.chapters.every(chapter =>
-      chapter && typeof chapter.id === "string" && typeof chapter.name === "string" &&
-      (chapter.topics === undefined || Array.isArray(chapter.topics) && chapter.topics.every(isValidTopic)) &&
-      (chapter.completed === undefined || typeof chapter.completed === "boolean") &&
-      Array.isArray(chapter.parts) && chapter.parts.every(part =>
-        part && typeof part.id === "string" && typeof part.name === "string" && Array.isArray(part.topics) &&
-        part.topics.every(isValidTopic)))) &&
-    (value.homework === undefined || Array.isArray(value.homework) && value.homework.every(isValidHomework)));
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.subjects)) return false;
+  if (value.homework !== undefined && (!Array.isArray(value.homework) || !value.homework.every(isValidHomework))) return false;
+  return value.subjects.every(isValidSubject);
+}
+
+function isValidSubject(subject) {
+  return Boolean(subject && typeof subject === "object" && typeof subject.name === "string" &&
+    (subject.id === undefined || typeof subject.id === "string") &&
+    (subject.color === undefined || COLORS.some(color => color.id === subject.color) || isHexColor(subject.color)) &&
+    Array.isArray(subject.chapters) && subject.chapters.every(isValidChapter));
+}
+
+function isValidChapter(chapter) {
+  return Boolean(chapter && typeof chapter === "object" &&
+    (chapter.id === undefined || typeof chapter.id === "string") &&
+    (chapter.name === undefined || typeof chapter.name === "string") &&
+    (chapter.topics === undefined || Array.isArray(chapter.topics) && chapter.topics.every(isValidTopic)) &&
+    (chapter.completed === undefined || typeof chapter.completed === "boolean") &&
+    (chapter.parts === undefined || Array.isArray(chapter.parts) && chapter.parts.every(isValidPart)));
+}
+
+function isValidPart(part) {
+  return Boolean(part && typeof part === "object" &&
+    (part.id === undefined || typeof part.id === "string") &&
+    (part.name === undefined || typeof part.name === "string") &&
+    (part.topics === undefined || Array.isArray(part.topics) && part.topics.every(isValidTopic)));
 }
 
 function normalizeData(value) {
@@ -142,10 +151,40 @@ function normalizeData(value) {
     changed = true;
   }
   for (const subject of value.subjects) {
+    if (subject.id === undefined) {
+      subject.id = makeId();
+      changed = true;
+    }
     for (const chapter of subject.chapters) {
+      if (chapter.id === undefined) {
+        chapter.id = makeId();
+        changed = true;
+      }
+      if (chapter.name === undefined) {
+        chapter.name = "";
+        changed = true;
+      }
+      if (!Array.isArray(chapter.parts)) {
+        chapter.parts = [];
+        changed = true;
+      }
       if (chapter.completed === undefined) {
         chapter.completed = false;
         changed = true;
+      }
+      for (const part of chapter.parts) {
+        if (part.id === undefined) {
+          part.id = makeId();
+          changed = true;
+        }
+        if (part.name === undefined) {
+          part.name = "";
+          changed = true;
+        }
+        if (!Array.isArray(part.topics)) {
+          part.topics = [];
+          changed = true;
+        }
       }
       if (Array.isArray(chapter.topics)) {
         if (chapter.topics.length) {
@@ -211,7 +250,10 @@ function render() {
   });
   const showsSubjects = activeSection === "study" || activeSection === "progress";
   elements.sidebarStudySection.hidden = !showsSubjects;
-  elements.mobileSubjects.hidden = !showsSubjects;
+  elements.subjectMenuToggle.hidden = !showsSubjects;
+  elements.addSubject.hidden = !isEditMode;
+  elements.mobileAddSubject.hidden = !isEditMode;
+  if (!showsSubjects) closeSubjectDrawer();
   if (activeSection === "homework") renderHomework();
   else if (activeSection === "progress") renderProgress();
   else if (activeSection === "settings") renderSettings();
@@ -232,6 +274,8 @@ function render() {
 
 function selectSection(section) {
   activeSection = section;
+  isEditMode = false;
+  closeSubjectDrawer();
   if (section !== "study") activeChapterId = null;
   elements.mainContent.scrollTop = 0;
   render();
@@ -242,44 +286,50 @@ function renderSubjects() {
   elements.mobileSubjects.innerHTML = "";
   data.subjects.forEach((subject, index) => {
     const color = COLORS.find(option => option.id === subject.color) || COLORS[index % COLORS.length];
+    const dot = isHexColor(subject.color) ? subject.color : color.dot;
     const desktop = document.createElement("button");
     desktop.type = "button";
     desktop.className = `subject-item${subject.id === activeSubjectId ? " active" : ""}`;
-    desktop.innerHTML = `<span class="subject-dot" style="--dot:${color.dot}"></span><span>${escapeHtml(subject.name)}</span>`;
+    desktop.innerHTML = `<span class="subject-dot" style="--dot:${dot}"></span><span>${escapeHtml(subject.name)}</span>`;
     desktop.addEventListener("click", () => selectSubject(subject.id));
     elements.subjectList.append(desktop);
 
     const mobile = document.createElement("button");
     mobile.type = "button";
     mobile.className = `mobile-subject${subject.id === activeSubjectId ? " active" : ""}`;
-    mobile.innerHTML = `<span class="subject-dot" style="--dot:${color.dot}"></span>${escapeHtml(subject.name)}`;
+    mobile.innerHTML = `<span class="subject-dot" style="--dot:${dot}"></span>${escapeHtml(subject.name)}`;
     mobile.addEventListener("click", () => selectSubject(subject.id));
     elements.mobileSubjects.append(mobile);
   });
-  const addMobile = document.createElement("button");
-  addMobile.type = "button";
-  addMobile.className = "mobile-subject mobile-add-subject";
-  addMobile.textContent = "＋ Subject";
-  addMobile.setAttribute("aria-label", "Add a subject");
-  addMobile.addEventListener("click", () => openSubjectEditor());
-  elements.mobileSubjects.append(addMobile);
 }
 
 function selectSubject(id) {
+  closeSubjectDrawer();
   activeSubjectId = id;
   activeChapterId = null;
   render();
 }
 
+function openSubjectDrawer() {
+  elements.subjectDrawer.hidden = false;
+  elements.subjectMenuToggle.setAttribute("aria-expanded", "true");
+  document.querySelector("#close-subject-menu").focus();
+}
+
+function closeSubjectDrawer() {
+  elements.subjectDrawer.hidden = true;
+  elements.subjectMenuToggle.setAttribute("aria-expanded", "false");
+}
+
 function renderWelcome() {
   elements.content.innerHTML = `
     <div class="page-topline">
-      <div><h1>Your subjects</h1></div>
+      <h1>Your subjects</h1>${editModeButton()}
     </div>
     <section class="empty-state">
       <div class="empty-illustration" aria-hidden="true">▤</div>
       <h2>Add a subject</h2>
-      <button class="button button-primary" type="button" data-action="add-subject">Add subject</button>
+      ${isEditMode ? `<button class="button button-primary" type="button" data-action="add-subject">＋ Add subject</button>` : ""}
     </section>`;
 }
 
@@ -289,17 +339,18 @@ function renderSubject(subject) {
     <div class="page-topline">
       <div><h1>${escapeHtml(subject.name)}</h1></div>
       <div class="page-actions">
-        <button class="icon-button" type="button" data-action="edit-subject" aria-label="Edit subject">✎</button>
-        ${chapterCount ? `<button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
+        ${editModeButton()}
+        ${isEditMode ? `<button class="icon-button" type="button" data-action="edit-subject" aria-label="Edit subject">✎</button>
+          <button class="button button-quiet" type="button" data-action="delete-subject">Delete subject</button>
+        <button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
       </div>
     </div>
     ${chapterCount ? `<div class="chapter-grid">${subject.chapters.map((chapter, index) => chapterCard(chapter, index)).join("")}</div>` : `
       <section class="empty-state">
         <div class="empty-illustration" aria-hidden="true">▤</div>
         <h2>Add a chapter</h2>
-        <button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>
       </section>`}
-    <div class="subject-menu"><button class="text-button" type="button" data-action="delete-subject">Delete this subject</button></div>`;
+    `;
 }
 
 function chapterCard(chapter, index) {
@@ -311,10 +362,9 @@ function chapterCard(chapter, index) {
       <span class="chapter-title">Chapter</span>
       <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
     </button>
-    <span class="card-menu">
-      <button class="chapter-complete${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-label="${chapter.completed ? "Mark Chapter " + (index + 1) + " as unfinished" : "Mark Chapter " + (index + 1) + " complete"}">${chapter.completed ? "✓" : ""}</button>
+    ${isEditMode ? `<span class="card-menu">
       <button class="icon-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete Chapter ${index + 1}">×</button>
-    </span>
+    </span>` : ""}
   </article>`;
 }
 
@@ -325,22 +375,23 @@ function renderChapter(subject, chapter) {
     <div class="page-topline">
       <div><h1>${chapterLabel}</h1></div>
       <div class="page-actions">
-        <button class="icon-button" type="button" data-action="delete-chapter" aria-label="Delete ${chapterLabel}">×</button>
+        ${editModeButton()}
+        ${isEditMode ? `<button class="icon-button" type="button" data-action="delete-chapter" aria-label="Delete ${chapterLabel}">×</button>` : ""}
       </div>
     </div>
-    <div class="section-heading"><h2>Parts</h2>${chapter.parts.length ? `<button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>` : ""}</div>
+    <div class="section-heading"><h2>Parts</h2>${isEditMode ? `<button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>` : ""}</div>
     ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => `
       <section class="part-card">
-        <div class="part-heading"><h3>Part ${index + 1}</h3><div class="part-actions">
+        <div class="part-heading"><h3>Part ${index + 1}</h3>${isEditMode ? `<div class="part-actions">
           <button class="button button-quiet" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}">＋ Add topic</button>
           <button class="button button-outline" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}">✎ Draw</button>
           <button class="icon-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" aria-label="Delete part ${index + 1}">×</button>
-        </div></div>
+        </div>` : ""}
+        </div>
         <div class="part-topics">${part.topics.map(topic => topicCard(topic, "part", part.id)).join("")}</div>
       </section>`).join("")}</div>` : `<section class="empty-state parts-empty">
         <div class="empty-illustration" aria-hidden="true">▤</div>
         <h2>Add a part</h2>
-        <button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>
       </section>`}`;
 }
 
@@ -359,10 +410,10 @@ function homeworkCard(item) {
       <span class="homework-subject">${escapeHtml(item.subject)}</span>
       <time class="homework-due${overdue ? " overdue" : ""}" datetime="${escapeHtml(item.dueAt)}">${overdue ? "Overdue · " : ""}${formatDueDate(item.dueAt)}</time>
     </div>
-    <div class="homework-actions">
+    ${isEditMode ? `<div class="homework-actions">
       <button class="icon-button" type="button" data-action="edit-homework" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.title)}">✎</button>
       <button class="icon-button" type="button" data-action="delete-homework" data-id="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.title)}">×</button>
-    </div>
+    </div>` : ""}
   </article>`;
 }
 
@@ -375,7 +426,7 @@ function renderHomework() {
   elements.content.innerHTML = `
     <div class="page-topline">
       <h1>Homework</h1>
-      <button class="button button-primary" type="button" data-action="add-homework">＋ Add homework</button>
+      <div class="page-actions">${editModeButton()}${isEditMode ? `<button class="button button-primary" type="button" data-action="add-homework">＋ Add homework</button>` : ""}</div>
     </div>
     ${allItems.length ? `<div class="homework-list">${pending.length ? `<section><h2 class="homework-group-title">To do</h2>${pending.map(homeworkCard).join("")}</section>` : ""}
       ${completed.length ? `<section><h2 class="homework-group-title">Done</h2>${completed.map(homeworkCard).join("")}</section>` : ""}</div>` : `
@@ -388,9 +439,9 @@ function renderHomework() {
 function renderProgress() {
   const subject = activeSubject();
   if (!subject) {
-    elements.content.innerHTML = `<div class="page-topline"><h1>Progress</h1></div>
+    elements.content.innerHTML = `<div class="page-topline"><h1>Progress</h1>${editModeButton()}</div>
       <section class="empty-state"><div class="empty-illustration" aria-hidden="true">◴</div>
-        <h2>Add a subject first</h2><button class="button button-primary" type="button" data-action="add-subject">Add subject</button>
+        <h2>Add a subject first</h2>${isEditMode ? `<button class="button button-primary" type="button" data-action="add-subject">Add subject</button>` : ""}
       </section>`;
     return;
   }
@@ -398,7 +449,10 @@ function renderProgress() {
   const completed = subject.chapters.filter(chapter => chapter.completed).length;
   const percent = total ? Math.round(completed / total * 100) : 0;
   elements.content.innerHTML = `
-    <div class="page-topline"><h1>Progress</h1><span class="progress-subject">${escapeHtml(subject.name)}</span></div>
+    <div class="page-topline"><h1>Progress</h1><div class="page-actions">
+      <span class="progress-subject">${escapeHtml(subject.name)}</span>${editModeButton()}
+      ${isEditMode ? `<button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
+    </div></div>
     <section class="progress-summary">
       <div class="progress-summary-label"><strong>${percent}%</strong><span>${completed} of ${total} chapters</span></div>
       <div class="progress-track" role="progressbar" aria-label="Study progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
@@ -409,15 +463,11 @@ function renderProgress() {
       <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
         <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span>Chapter ${index + 1}</span>
       </button>`).join("")}</div>` : `<section class="empty-state">
-        <h2>Add a chapter</h2><button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>
+        <h2>Add a chapter</h2>
       </section>`}`;
 }
 
 function renderSettings() {
-  const subject = activeSubject();
-  const subjectIndex = subject ? data.subjects.indexOf(subject) : 0;
-  const palette = COLORS.find(color => color.id === subject?.color) || COLORS[Math.max(subjectIndex, 0) % COLORS.length];
-  const selectedColor = accentColor || palette.light;
   elements.content.innerHTML = `
     <div class="page-topline"><h1>Settings</h1></div>
     <section class="settings-card">
@@ -430,8 +480,6 @@ function renderSettings() {
           <button class="theme-choice${themePreference === "system" ? " active" : ""}" type="button" data-action="set-theme" data-theme="system" aria-pressed="${themePreference === "system"}">Auto</button>
         </div>
       </div>
-      <label class="settings-row" for="app-accent-color"><span>Accent color</span><input id="app-accent-color" type="color" value="${selectedColor}"></label>
-      ${accentColor ? `<button class="text-button" type="button" data-action="reset-accent">Use subject colors</button>` : ""}
     </section>
     <section class="settings-card">
       <h2>Backup</h2>
@@ -442,16 +490,20 @@ function renderSettings() {
     </section>`;
 }
 
+function editModeButton() {
+  return `<button class="edit-mode-button${isEditMode ? " active" : ""}" type="button" data-action="toggle-edit-mode" aria-pressed="${isEditMode}">${isEditMode ? "Done" : "Edit"}</button>`;
+}
+
 function topicCard(topic, location, partId = "") {
   const kindLabel = topic.kind === "formula" ? "FORMULA" : "NOTE";
   const visuals = [topic.image, topic.drawing].filter(Boolean).map((visual, index) =>
     `<img class="topic-visual" src="${escapeHtml(visual)}" alt="${index ? "Hand-drawn formula or diagram" : "Formula picture"}">`).join("");
   return `<article class="topic-card">
     <div class="topic-card-header"><div class="topic-title-wrap"><span class="topic-type${topic.kind === "formula" ? " formula" : ""}">${kindLabel}</span><h3 class="topic-title">${escapeHtml(topic.title)}</h3></div>
-      <div class="part-actions">
+      ${isEditMode ? `<div class="part-actions">
         <button class="icon-button" type="button" data-action="edit-topic" data-id="${escapeHtml(topic.id)}" data-location="${location}" data-part-id="${escapeHtml(partId)}" aria-label="Edit ${escapeHtml(topic.title)}">✎</button>
         <button class="icon-button" type="button" data-action="delete-topic" data-id="${escapeHtml(topic.id)}" data-location="${location}" data-part-id="${escapeHtml(partId)}" aria-label="Delete ${escapeHtml(topic.title)}">×</button>
-      </div>
+      </div>` : ""}
     </div>
     <div class="topic-content${topic.kind === "formula" ? " formula-content" : ""}">${escapeHtml(topic.content)}</div>
     ${visuals ? `<div class="topic-visuals">${visuals}</div>` : ""}
@@ -473,17 +525,14 @@ function textField(label, name, value = "", placeholder = "", required = true) {
 }
 
 function colorOptions(selectedColor) {
-  const selected = COLORS.some(color => color.id === selectedColor) ? selectedColor : COLORS[0].id;
-  return `<fieldset class="color-field"><legend>Subject color</legend><div class="color-options">${COLORS.map(color => `
-    <label class="color-option">
-      <input type="radio" name="color" value="${color.id}" ${selected === color.id ? "checked" : ""}>
-      <span class="color-swatch" style="--swatch:${color.dot}"></span>${color.name}
-    </label>`).join("")}</div></fieldset>`;
+  const selectedPalette = COLORS.find(color => color.id === selectedColor);
+  const selected = isHexColor(selectedColor) ? selectedColor : selectedPalette?.dot || COLORS[0].dot;
+  return `<div class="field"><label for="field-color">Subject color</label><input id="field-color" name="color" type="color" value="${selected}"></div>`;
 }
 
 function openSubjectEditor(subject = null) {
   const subjectIndex = subject ? data.subjects.indexOf(subject) : data.subjects.length;
-  const defaultColor = subject?.color || COLORS[Math.max(subjectIndex, 0) % COLORS.length].id;
+  const defaultColor = subject?.color || COLORS[Math.max(subjectIndex, 0) % COLORS.length].dot;
   showEditor({
     title: subject ? "Edit subject" : "Add a subject",
     fields: `${textField("Subject name", "name", subject?.name || "", "e.g. Biology")}${colorOptions(defaultColor)}`,
@@ -794,6 +843,11 @@ function handleAction(button) {
   const action = button.dataset.action;
   const subject = activeSubject();
   const chapter = activeChapter();
+  if (action === "toggle-edit-mode") {
+    isEditMode = !isEditMode;
+    render();
+  }
+  if (action === "close-subject-drawer") closeSubjectDrawer();
   if (action === "add-subject") openSubjectEditor();
   if (action === "edit-subject" && subject) openSubjectEditor(subject);
   if (action === "delete-subject" && subject && confirmDelete(`Delete "${subject.name}" and everything inside it? This cannot be undone.`)) {
@@ -874,42 +928,30 @@ function handleAction(button) {
     }
   }
   if (action === "set-theme") setThemePreference(button.dataset.theme);
-  if (action === "reset-accent") {
-    accentColor = "";
-    try {
-      localStorage.removeItem(ACCENT_KEY);
-    } catch (error) {
-      console.error("Could not reset your accent color.", error);
-      showToast("Couldn't save this setting.");
-    }
-    applyTheme(effectiveTheme());
-    renderSettings();
-  }
   if (action === "export-data") downloadBackup();
   if (action === "import-data") elements.importFile.click();
 }
 
 document.querySelector("#add-subject").addEventListener("click", () => openSubjectEditor());
+elements.mobileAddSubject.addEventListener("click", () => {
+  closeSubjectDrawer();
+  openSubjectEditor();
+});
+elements.subjectMenuToggle.addEventListener("click", () => {
+  if (elements.subjectDrawer.hidden) openSubjectDrawer();
+  else closeSubjectDrawer();
+});
+document.querySelector("#close-subject-menu").addEventListener("click", closeSubjectDrawer);
+document.querySelector(".subject-drawer-backdrop").addEventListener("click", closeSubjectDrawer);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !elements.subjectDrawer.hidden) closeSubjectDrawer();
+});
 document.querySelectorAll("[data-section-target]").forEach(button => {
   button.addEventListener("click", () => selectSection(button.dataset.sectionTarget));
 });
 elements.content.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (button) handleAction(button);
-});
-elements.content.addEventListener("input", event => {
-  if (event.target.id !== "app-accent-color" || !isHexColor(event.target.value)) return;
-  accentColor = event.target.value;
-  applyTheme(effectiveTheme());
-});
-elements.content.addEventListener("change", event => {
-  if (event.target.id !== "app-accent-color" || !isHexColor(event.target.value)) return;
-  try {
-    localStorage.setItem(ACCENT_KEY, event.target.value);
-  } catch (error) {
-    console.error("Could not save your accent color.", error);
-    showToast("Couldn't save this setting.");
-  }
 });
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -941,15 +983,24 @@ elements.importFile.addEventListener("change", async () => {
   const [file] = elements.importFile.files || [];
   if (!file) return;
   try {
-    const restored = JSON.parse(await file.text());
-    if (!isValidData(restored)) throw new Error("The selected file is not a valid Study Nest backup.");
+    const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+    const restored = [parsed, parsed?.data, parsed?.backup, parsed?.studyNest].find(isValidData);
+    if (!restored) throw new Error("No Study Nest data found. Choose a Study Nest backup JSON file.");
     if (confirmDelete("Replace all saved study and homework data with this backup?")) {
+      const previousData = data;
+      const previousSubjectId = activeSubjectId;
+      const previousChapterId = activeChapterId;
       data = restored;
       normalizeData(data);
       activeSubjectId = data.subjects[0]?.id ?? null;
       activeChapterId = null;
-      saveData();
-      showToast("Backup restored.");
+      if (saveData()) showToast("Backup restored.");
+      else {
+        data = previousData;
+        activeSubjectId = previousSubjectId;
+        activeChapterId = previousChapterId;
+        render();
+      }
     }
   } catch (error) {
     console.error("Could not restore study backup.", error);

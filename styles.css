@@ -27,14 +27,15 @@
 * { box-sizing: border-box; }
 html, body { touch-action: manipulation; scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
-body { margin: 0; min-width: 320px; min-height: 100vh; color: var(--ink); background: var(--page); }
+html, body { height: 100%; }
+body { overflow: hidden; margin: 0; min-width: 320px; color: var(--ink); background: var(--page); }
 button, input, textarea, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--purple) 35%, transparent); outline-offset: 2px;
 }
 
-.app-shell { display: flex; min-height: 100vh; }
+.app-shell { display: flex; height: 100vh; height: 100dvh; min-height: 0; }
 .sidebar {
   position: fixed; inset: 0 auto 0 0; z-index: 3; display: flex; flex-direction: column;
   width: 258px; padding: 28px 18px 22px; background: var(--surface); border-right: 1px solid var(--line);
@@ -61,7 +62,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .text-button:hover { color: var(--purple-dark); }
 .import-label { cursor: pointer; }
 .theme-toggle { color: var(--purple-dark); }
-.main-content { width: min(100% - 258px, 1180px); min-height: 100vh; margin-left: 258px; padding: 50px clamp(28px, 5vw, 72px) 60px; }
+.main-content { width: min(100% - 258px, 1180px); height: 100%; min-height: 0; margin-left: 258px; padding: 50px clamp(28px, 5vw, 72px) 60px; overflow-y: auto; overscroll-behavior-y: contain; }
 .mobile-header, .mobile-subjects { display: none; }
 .mobile-header-actions { display: flex; align-items: center; gap: 2px; }
 .content { max-width: 900px; margin: 0 auto; }

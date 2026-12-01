@@ -1,4 +1,6 @@
 const STORAGE_KEY = "study-nest-data-v1";
+const THEME_KEY = "study-nest-theme";
+const ACCENT_KEY = "study-nest-accent";
 const COLORS = [
   { id: "violet", name: "Violet", dot: "#8b81ed", light: "#6d63d9", lightText: "#554bc3", lightSoft: "#eeedff", dark: "#7266c2", darkText: "#c0b8ff", darkSoft: "#302d49" },
   { id: "blue", name: "Blue", dot: "#5590da", light: "#3975c2", lightText: "#2c5e9f", lightSoft: "#eaf2ff", dark: "#4777b4", darkText: "#b5d0ff", darkSoft: "#26364f" },
@@ -24,11 +26,33 @@ const elements = {
   importFile: document.querySelector("#import-file")
 };
 
-const themeButtons = [
-  document.querySelector("#desktop-theme-toggle"),
-  document.querySelector("#mobile-theme-toggle")
-];
 const themeColor = document.querySelector('meta[name="theme-color"]');
+let themePreference = readThemePreference();
+let accentColor = readAccentColor();
+
+function isHexColor(value) {
+  return typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
+}
+
+function readThemePreference() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return ["light", "dark", "system"].includes(saved) ? saved : "system";
+  } catch (error) {
+    console.error("Could not read your appearance preference.", error);
+    return "system";
+  }
+}
+
+function readAccentColor() {
+  try {
+    const saved = localStorage.getItem(ACCENT_KEY);
+    return isHexColor(saved) ? saved : "";
+  } catch (error) {
+    console.error("Could not read your accent color.", error);
+    return "";
+  }
+}
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -37,32 +61,43 @@ function applyTheme(theme) {
   const subjectIndex = subject ? data.subjects.indexOf(subject) : 0;
   const palette = COLORS.find(color => color.id === subject?.color) || COLORS[Math.max(subjectIndex, 0) % COLORS.length];
   const rootStyle = document.documentElement.style;
-  rootStyle.setProperty("--purple", isDark ? palette.dark : palette.light);
-  rootStyle.setProperty("--purple-dark", isDark ? palette.darkText : palette.lightText);
-  rootStyle.setProperty("--purple-soft", isDark ? palette.darkSoft : palette.lightSoft);
+  if (accentColor) {
+    rootStyle.setProperty("--purple", isDark ? `color-mix(in srgb, ${accentColor} 78%, white)` : accentColor);
+    rootStyle.setProperty("--purple-dark", isDark
+      ? `color-mix(in srgb, ${accentColor} 58%, white)`
+      : `color-mix(in srgb, ${accentColor} 76%, #20243a)`);
+    rootStyle.setProperty("--purple-soft", isDark
+      ? `color-mix(in srgb, ${accentColor} 20%, #1d1e2c)`
+      : `color-mix(in srgb, ${accentColor} 13%, white)`);
+  } else {
+    rootStyle.setProperty("--purple", isDark ? palette.dark : palette.light);
+    rootStyle.setProperty("--purple-dark", isDark ? palette.darkText : palette.lightText);
+    rootStyle.setProperty("--purple-soft", isDark ? palette.darkSoft : palette.lightSoft);
+  }
   themeColor.content = isDark ? "#141520" : "#f6f7fb";
-  themeButtons.forEach(button => {
-    button.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
-    button.title = `Switch to ${isDark ? "light" : "dark"} mode`;
-    button.textContent = isDark ? "☀ Light mode" : "☾ Dark mode";
-    if (button.id === "mobile-theme-toggle") button.textContent = isDark ? "☀" : "☾";
-  });
 }
 
-function toggleTheme() {
-  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+function effectiveTheme(preference = themePreference) {
+  return preference === "system"
+    ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    : preference;
+}
+
+function setThemePreference(preference) {
+  themePreference = preference;
   try {
-    localStorage.setItem("study-nest-theme", nextTheme);
+    localStorage.setItem(THEME_KEY, preference);
   } catch (error) {
     console.error("Could not save your appearance preference.", error);
-    showToast("Couldn't remember the theme setting.");
+    showToast("Couldn't save this setting.");
   }
-  applyTheme(nextTheme);
+  applyTheme(effectiveTheme());
+  if (activeSection === "settings") renderSettings();
 }
 
 let startupWarning = null;
 let data = loadData();
-if (!Array.isArray(data.homework)) data.homework = [];
+const dataNeedsMigration = normalizeData(data);
 let activeSubjectId = data.subjects[0]?.id ?? null;
 let activeChapterId = null;
 let activeSection = "study";
@@ -82,7 +117,7 @@ function loadData() {
   } catch (error) {
     console.error("Could not read saved study data.", error);
     startupWarning = "Saved data couldn't be read. You can try restoring a backup.";
-    return { subjects: [] };
+    return { subjects: [], homework: [] };
   }
 }
 
@@ -92,10 +127,37 @@ function isValidData(value) {
     (subject.color === undefined || COLORS.some(color => color.id === subject.color)) &&
     Array.isArray(subject.chapters) && subject.chapters.every(chapter =>
       chapter && typeof chapter.id === "string" && typeof chapter.name === "string" &&
-      Array.isArray(chapter.topics) && Array.isArray(chapter.parts) && chapter.parts.every(part =>
+      (chapter.topics === undefined || Array.isArray(chapter.topics) && chapter.topics.every(isValidTopic)) &&
+      (chapter.completed === undefined || typeof chapter.completed === "boolean") &&
+      Array.isArray(chapter.parts) && chapter.parts.every(part =>
         part && typeof part.id === "string" && typeof part.name === "string" && Array.isArray(part.topics) &&
-        part.topics.every(isValidTopic)) && chapter.topics.every(isValidTopic))) &&
+        part.topics.every(isValidTopic)))) &&
     (value.homework === undefined || Array.isArray(value.homework) && value.homework.every(isValidHomework)));
+}
+
+function normalizeData(value) {
+  let changed = false;
+  if (!Array.isArray(value.homework)) {
+    value.homework = [];
+    changed = true;
+  }
+  for (const subject of value.subjects) {
+    for (const chapter of subject.chapters) {
+      if (chapter.completed === undefined) {
+        chapter.completed = false;
+        changed = true;
+      }
+      if (Array.isArray(chapter.topics)) {
+        if (chapter.topics.length) {
+          if (!chapter.parts.length) chapter.parts.push({ id: makeId(), name: "", topics: [] });
+          chapter.parts[0].topics.push(...chapter.topics);
+        }
+        delete chapter.topics;
+        changed = true;
+      }
+    }
+  }
+  return changed;
 }
 
 function isValidHomework(item) {
@@ -147,12 +209,13 @@ function render() {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  elements.sidebarStudySection.hidden = activeSection !== "study";
-  elements.mobileSubjects.hidden = activeSection !== "study";
-  document.querySelector("#mobile-add-subject").hidden = activeSection !== "study";
-  if (activeSection === "homework") {
-    renderHomework();
-  } else {
+  const showsSubjects = activeSection === "study" || activeSection === "progress";
+  elements.sidebarStudySection.hidden = !showsSubjects;
+  elements.mobileSubjects.hidden = !showsSubjects;
+  if (activeSection === "homework") renderHomework();
+  else if (activeSection === "progress") renderProgress();
+  else if (activeSection === "settings") renderSettings();
+  else {
     const subject = activeSubject();
     if (!subject) {
       activeChapterId = null;
@@ -163,12 +226,13 @@ function render() {
       else renderSubject(subject);
     }
   }
-  applyTheme(document.documentElement.dataset.theme || "light");
+  applyTheme(effectiveTheme());
   scheduleHomeworkReminders();
 }
 
 function selectSection(section) {
   activeSection = section;
+  if (section !== "study") activeChapterId = null;
   elements.mainContent.scrollTop = 0;
   render();
 }
@@ -192,6 +256,13 @@ function renderSubjects() {
     mobile.addEventListener("click", () => selectSubject(subject.id));
     elements.mobileSubjects.append(mobile);
   });
+  const addMobile = document.createElement("button");
+  addMobile.type = "button";
+  addMobile.className = "mobile-subject mobile-add-subject";
+  addMobile.textContent = "＋ Subject";
+  addMobile.setAttribute("aria-label", "Add a subject");
+  addMobile.addEventListener("click", () => openSubjectEditor());
+  elements.mobileSubjects.append(addMobile);
 }
 
 function selectSubject(id) {
@@ -208,7 +279,7 @@ function renderWelcome() {
     <section class="empty-state">
       <div class="empty-illustration" aria-hidden="true">▤</div>
       <h2>Add a subject</h2>
-      <button class="button button-primary" type="button" data-action="add-subject">＋ Subject</button>
+      <button class="button button-primary" type="button" data-action="add-subject">Add subject</button>
     </section>`;
 }
 
@@ -219,20 +290,20 @@ function renderSubject(subject) {
       <div><h1>${escapeHtml(subject.name)}</h1></div>
       <div class="page-actions">
         <button class="icon-button" type="button" data-action="edit-subject" aria-label="Edit subject">✎</button>
-        <button class="button button-primary" type="button" data-action="add-chapter" aria-label="Add chapter">＋</button>
+        ${chapterCount ? `<button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
       </div>
     </div>
     ${chapterCount ? `<div class="chapter-grid">${subject.chapters.map((chapter, index) => chapterCard(chapter, index)).join("")}</div>` : `
       <section class="empty-state">
         <div class="empty-illustration" aria-hidden="true">▤</div>
         <h2>Add a chapter</h2>
-        <button class="button button-primary" type="button" data-action="add-chapter" aria-label="Add chapter">＋</button>
+        <button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>
       </section>`}
     <div class="subject-menu"><button class="text-button" type="button" data-action="delete-subject">Delete this subject</button></div>`;
 }
 
 function chapterCard(chapter, index) {
-  const topicCount = chapter.topics.length + chapter.parts.reduce((sum, part) => sum + part.topics.length, 0);
+  const topicCount = chapter.parts.reduce((sum, part) => sum + part.topics.length, 0);
   const parts = chapter.parts.length;
   return `<article class="chapter-card">
     <button class="chapter-open" type="button" data-action="open-chapter" data-id="${escapeHtml(chapter.id)}">
@@ -241,38 +312,36 @@ function chapterCard(chapter, index) {
       <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
     </button>
     <span class="card-menu">
+      <button class="chapter-complete${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-label="${chapter.completed ? "Mark Chapter " + (index + 1) + " as unfinished" : "Mark Chapter " + (index + 1) + " complete"}">${chapter.completed ? "✓" : ""}</button>
       <button class="icon-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete Chapter ${index + 1}">×</button>
     </span>
   </article>`;
 }
 
 function renderChapter(subject, chapter) {
-  const directTopics = chapter.topics;
   const chapterLabel = `Chapter ${subject.chapters.indexOf(chapter) + 1}`;
   elements.content.innerHTML = `
     <div class="breadcrumb"><button type="button" data-action="back-subject">${escapeHtml(subject.name)}</button><span>›</span><span>${chapterLabel}</span></div>
     <div class="page-topline">
       <div><h1>${chapterLabel}</h1></div>
       <div class="page-actions">
-        <button class="button button-primary" type="button" data-action="add-part" aria-label="Add part">＋</button>
+        <button class="icon-button" type="button" data-action="delete-chapter" aria-label="Delete ${chapterLabel}">×</button>
       </div>
     </div>
-    <div class="section-heading"><h2>Topics</h2><div class="topic-add-actions">
-      <button class="button button-outline" type="button" data-action="add-chapter-topic" aria-label="Add note">＋</button>
-      <button class="button button-outline" type="button" data-action="add-chapter-formula" aria-label="Draw formula">✎</button>
-    </div></div>
-    ${directTopics.length ? `<div class="topic-list">${directTopics.map(topic => topicCard(topic, "chapter")).join("")}</div>` : ""}
-    <div class="section-heading"><h2>Parts</h2><button class="button button-outline" type="button" data-action="add-part" aria-label="Add part">＋</button></div>
+    <div class="section-heading"><h2>Parts</h2>${chapter.parts.length ? `<button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>` : ""}</div>
     ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => `
       <section class="part-card">
         <div class="part-heading"><h3>Part ${index + 1}</h3><div class="part-actions">
-          <button class="icon-button" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}" aria-label="Add topic to Part ${index + 1}">＋</button>
-          <button class="icon-button" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}" aria-label="Draw formula in Part ${index + 1}">✎</button>
+          <button class="button button-quiet" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}">＋ Add topic</button>
+          <button class="button button-outline" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}">✎ Draw</button>
           <button class="icon-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" aria-label="Delete part ${index + 1}">×</button>
         </div></div>
         <div class="part-topics">${part.topics.map(topic => topicCard(topic, "part", part.id)).join("")}</div>
-      </section>`).join("")}</div>` : ""}
-    <div class="subject-menu"><button class="text-button" type="button" data-action="delete-chapter">Delete this chapter</button></div>`;
+      </section>`).join("")}</div>` : `<section class="empty-state parts-empty">
+        <div class="empty-illustration" aria-hidden="true">▤</div>
+        <h2>Add a part</h2>
+        <button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>
+      </section>`}`;
 }
 
 function formatDueDate(dueAt) {
@@ -306,15 +375,71 @@ function renderHomework() {
   elements.content.innerHTML = `
     <div class="page-topline">
       <h1>Homework</h1>
-      <button class="button button-primary" type="button" data-action="add-homework" aria-label="Add homework">＋</button>
+      <button class="button button-primary" type="button" data-action="add-homework">＋ Add homework</button>
     </div>
     ${allItems.length ? `<div class="homework-list">${pending.length ? `<section><h2 class="homework-group-title">To do</h2>${pending.map(homeworkCard).join("")}</section>` : ""}
       ${completed.length ? `<section><h2 class="homework-group-title">Done</h2>${completed.map(homeworkCard).join("")}</section>` : ""}</div>` : `
       <section class="empty-state homework-empty">
         <div class="empty-illustration" aria-hidden="true">✓</div>
         <h2>All clear</h2>
-        <button class="button button-primary" type="button" data-action="add-homework">＋ Homework</button>
       </section>`}`;
+}
+
+function renderProgress() {
+  const subject = activeSubject();
+  if (!subject) {
+    elements.content.innerHTML = `<div class="page-topline"><h1>Progress</h1></div>
+      <section class="empty-state"><div class="empty-illustration" aria-hidden="true">◴</div>
+        <h2>Add a subject first</h2><button class="button button-primary" type="button" data-action="add-subject">Add subject</button>
+      </section>`;
+    return;
+  }
+  const total = subject.chapters.length;
+  const completed = subject.chapters.filter(chapter => chapter.completed).length;
+  const percent = total ? Math.round(completed / total * 100) : 0;
+  elements.content.innerHTML = `
+    <div class="page-topline"><h1>Progress</h1><span class="progress-subject">${escapeHtml(subject.name)}</span></div>
+    <section class="progress-summary">
+      <div class="progress-summary-label"><strong>${percent}%</strong><span>${completed} of ${total} chapters</span></div>
+      <div class="progress-track" role="progressbar" aria-label="Study progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+        <span style="width:${percent}%"></span>
+      </div>
+    </section>
+    ${total ? `<div class="progress-chapters">${subject.chapters.map((chapter, index) => `
+      <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
+        <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span>Chapter ${index + 1}</span>
+      </button>`).join("")}</div>` : `<section class="empty-state">
+        <h2>Add a chapter</h2><button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>
+      </section>`}`;
+}
+
+function renderSettings() {
+  const subject = activeSubject();
+  const subjectIndex = subject ? data.subjects.indexOf(subject) : 0;
+  const palette = COLORS.find(color => color.id === subject?.color) || COLORS[Math.max(subjectIndex, 0) % COLORS.length];
+  const selectedColor = accentColor || palette.light;
+  elements.content.innerHTML = `
+    <div class="page-topline"><h1>Settings</h1></div>
+    <section class="settings-card">
+      <h2>Appearance</h2>
+      <div class="settings-row">
+        <span>Theme</span>
+        <div class="theme-options" role="group" aria-label="Theme">
+          <button class="theme-choice${themePreference === "light" ? " active" : ""}" type="button" data-action="set-theme" data-theme="light" aria-pressed="${themePreference === "light"}">Light</button>
+          <button class="theme-choice${themePreference === "dark" ? " active" : ""}" type="button" data-action="set-theme" data-theme="dark" aria-pressed="${themePreference === "dark"}">Dark</button>
+          <button class="theme-choice${themePreference === "system" ? " active" : ""}" type="button" data-action="set-theme" data-theme="system" aria-pressed="${themePreference === "system"}">Auto</button>
+        </div>
+      </div>
+      <label class="settings-row" for="app-accent-color"><span>Accent color</span><input id="app-accent-color" type="color" value="${selectedColor}"></label>
+      ${accentColor ? `<button class="text-button" type="button" data-action="reset-accent">Use subject colors</button>` : ""}
+    </section>
+    <section class="settings-card">
+      <h2>Backup</h2>
+      <div class="settings-actions">
+        <button class="button button-outline" type="button" data-action="export-data">Download backup</button>
+        <button class="button button-outline" type="button" data-action="import-data">Restore backup</button>
+      </div>
+    </section>`;
 }
 
 function topicCard(topic, location, partId = "") {
@@ -379,7 +504,7 @@ function openSubjectEditor(subject = null) {
 }
 
 function addChapter(subject) {
-  subject.chapters.push({ id: makeId(), name: "", parts: [], topics: [] });
+  subject.chapters.push({ id: makeId(), name: "", parts: [], completed: false });
   saveData();
 }
 
@@ -693,6 +818,13 @@ function handleAction(button) {
     activeChapterId = null;
     saveData();
   }
+  if (action === "toggle-chapter-complete" && subject) {
+    const selected = subject.chapters.find(item => item.id === button.dataset.id);
+    if (selected) {
+      selected.completed = !selected.completed;
+      saveData();
+    }
+  }
   if (action === "add-part" && chapter) addPart(chapter);
   if (action === "delete-part" && chapter) {
     const part = chapter.parts.find(item => item.id === button.dataset.id);
@@ -702,8 +834,6 @@ function handleAction(button) {
       saveData();
     }
   }
-  if (action === "add-chapter-topic" && chapter) openTopicEditor(chapter.topics);
-  if (action === "add-chapter-formula" && chapter) openTopicEditor(chapter.topics, null, "formula");
   if (action === "add-part-topic" && chapter) {
     const part = chapter.parts.find(item => item.id === button.dataset.id);
     if (part) openTopicEditor(part.topics);
@@ -713,9 +843,7 @@ function handleAction(button) {
     if (part) openTopicEditor(part.topics, null, "formula");
   }
   if ((action === "edit-topic" || action === "delete-topic") && chapter) {
-    const topics = button.dataset.location === "part"
-      ? chapter.parts.find(part => part.id === button.dataset.partId)?.topics
-      : chapter.topics;
+    const topics = chapter.parts.find(part => part.id === button.dataset.partId)?.topics;
     const topic = topics?.find(item => item.id === button.dataset.id);
     if (!topic || !topics) return;
     if (action === "edit-topic") openTopicEditor(topics, topic);
@@ -745,19 +873,43 @@ function handleAction(button) {
       saveData();
     }
   }
+  if (action === "set-theme") setThemePreference(button.dataset.theme);
+  if (action === "reset-accent") {
+    accentColor = "";
+    try {
+      localStorage.removeItem(ACCENT_KEY);
+    } catch (error) {
+      console.error("Could not reset your accent color.", error);
+      showToast("Couldn't save this setting.");
+    }
+    applyTheme(effectiveTheme());
+    renderSettings();
+  }
+  if (action === "export-data") downloadBackup();
+  if (action === "import-data") elements.importFile.click();
 }
 
 document.querySelector("#add-subject").addEventListener("click", () => openSubjectEditor());
-document.querySelector("#mobile-add-subject").addEventListener("click", () => openSubjectEditor());
 document.querySelectorAll("[data-section-target]").forEach(button => {
   button.addEventListener("click", () => selectSection(button.dataset.sectionTarget));
 });
-themeButtons.forEach(button => button.addEventListener("click", toggleTheme));
-document.querySelector("#mobile-export-data").addEventListener("click", downloadBackup);
-document.querySelector("#mobile-import-data").addEventListener("click", () => elements.importFile.click());
 elements.content.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (button) handleAction(button);
+});
+elements.content.addEventListener("input", event => {
+  if (event.target.id !== "app-accent-color" || !isHexColor(event.target.value)) return;
+  accentColor = event.target.value;
+  applyTheme(effectiveTheme());
+});
+elements.content.addEventListener("change", event => {
+  if (event.target.id !== "app-accent-color" || !isHexColor(event.target.value)) return;
+  try {
+    localStorage.setItem(ACCENT_KEY, event.target.value);
+  } catch (error) {
+    console.error("Could not save your accent color.", error);
+    showToast("Couldn't save this setting.");
+  }
 });
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -767,15 +919,14 @@ elements.form.addEventListener("submit", async event => {
     const saved = await editorSubmit?.(values);
     if (saved !== false) elements.dialog.close();
   } catch (error) {
-    console.error("Could not save the topic.", error);
-    showToast(error instanceof Error ? error.message : "Couldn't save this topic.");
+    console.error("Could not save this item.", error);
+    showToast(error instanceof Error ? error.message : "Couldn't save this item.");
   }
 });
 elements.dialog.querySelectorAll(".close-button, .cancel-button").forEach(button => button.addEventListener("click", () => elements.dialog.close()));
 elements.dialog.addEventListener("click", event => {
   if (event.target === elements.dialog) elements.dialog.close();
 });
-document.querySelector("#export-data").addEventListener("click", downloadBackup);
 function downloadBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -792,9 +943,9 @@ elements.importFile.addEventListener("change", async () => {
   try {
     const restored = JSON.parse(await file.text());
     if (!isValidData(restored)) throw new Error("The selected file is not a valid Study Nest backup.");
-    if (confirmDelete("Replace the subjects on this device with the backup?")) {
+    if (confirmDelete("Replace all saved study and homework data with this backup?")) {
       data = restored;
-      if (!Array.isArray(data.homework)) data.homework = [];
+      normalizeData(data);
       activeSubjectId = data.subjects[0]?.id ?? null;
       activeChapterId = null;
       saveData();
@@ -808,17 +959,13 @@ elements.importFile.addEventListener("change", async () => {
   }
 });
 
-render();
-applyTheme(document.documentElement.dataset.theme || "light");
+if (dataNeedsMigration) saveData();
+else render();
 if (startupWarning) showToast(startupWarning);
 
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 systemTheme.addEventListener?.("change", event => {
-  try {
-    if (!localStorage.getItem("study-nest-theme")) applyTheme(event.matches ? "dark" : "light");
-  } catch (error) {
-    console.error("Could not read your appearance preference.", error);
-  }
+  if (themePreference === "system") applyTheme(event.matches ? "dark" : "light");
 });
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {

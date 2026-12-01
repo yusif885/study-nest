@@ -1,7 +1,7 @@
 {
-  "name": "Study Nest - Study Organizer",
+  "name": "Study Nest - Study and Homework",
   "short_name": "Study Nest",
-  "description": "Organize your subjects, chapters, parts, notes and formulas.",
+  "description": "Organize your study subjects and homework.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

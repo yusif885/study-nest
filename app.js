@@ -11,7 +11,9 @@ const COLORS = [
 const elements = {
   subjectList: document.querySelector("#subject-list"),
   mobileSubjects: document.querySelector("#mobile-subjects"),
+  sidebarStudySection: document.querySelector("#study-sidebar-section"),
   content: document.querySelector("#content"),
+  mainContent: document.querySelector(".main-content"),
   dialog: document.querySelector("#editor-dialog"),
   form: document.querySelector("#editor-form"),
   dialogTitle: document.querySelector("#dialog-title"),
@@ -60,10 +62,13 @@ function toggleTheme() {
 
 let startupWarning = null;
 let data = loadData();
+if (!Array.isArray(data.homework)) data.homework = [];
 let activeSubjectId = data.subjects[0]?.id ?? null;
 let activeChapterId = null;
+let activeSection = "study";
 let toastTimer;
 let editorSubmit;
+const reminderTimers = new Map();
 
 function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -89,7 +94,15 @@ function isValidData(value) {
       chapter && typeof chapter.id === "string" && typeof chapter.name === "string" &&
       Array.isArray(chapter.topics) && Array.isArray(chapter.parts) && chapter.parts.every(part =>
         part && typeof part.id === "string" && typeof part.name === "string" && Array.isArray(part.topics) &&
-        part.topics.every(isValidTopic)) && chapter.topics.every(isValidTopic))));
+        part.topics.every(isValidTopic)) && chapter.topics.every(isValidTopic))) &&
+    (value.homework === undefined || Array.isArray(value.homework) && value.homework.every(isValidHomework)));
+}
+
+function isValidHomework(item) {
+  return item && typeof item.id === "string" && typeof item.title === "string" &&
+    typeof item.subject === "string" && typeof item.dueAt === "string" &&
+    Number.isFinite(Date.parse(item.dueAt)) && typeof item.completed === "boolean" &&
+    (item.remind === undefined || typeof item.remind === "boolean");
 }
 
 function isValidTopic(topic) {
@@ -128,16 +141,36 @@ function activeChapter() {
 
 function render() {
   renderSubjects();
-  const subject = activeSubject();
-  if (!subject) {
-    activeChapterId = null;
-    renderWelcome();
+  document.querySelectorAll("[data-section-target]").forEach(button => {
+    const active = button.dataset.sectionTarget === activeSection;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  elements.sidebarStudySection.hidden = activeSection !== "study";
+  elements.mobileSubjects.hidden = activeSection !== "study";
+  document.querySelector("#mobile-add-subject").hidden = activeSection !== "study";
+  if (activeSection === "homework") {
+    renderHomework();
   } else {
-    const chapter = activeChapter();
-    if (chapter) renderChapter(subject, chapter);
-    else renderSubject(subject);
+    const subject = activeSubject();
+    if (!subject) {
+      activeChapterId = null;
+      renderWelcome();
+    } else {
+      const chapter = activeChapter();
+      if (chapter) renderChapter(subject, chapter);
+      else renderSubject(subject);
+    }
   }
   applyTheme(document.documentElement.dataset.theme || "light");
+  scheduleHomeworkReminders();
+}
+
+function selectSection(section) {
+  activeSection = section;
+  elements.mainContent.scrollTop = 0;
+  render();
 }
 
 function renderSubjects() {
@@ -170,14 +203,12 @@ function selectSubject(id) {
 function renderWelcome() {
   elements.content.innerHTML = `
     <div class="page-topline">
-      <div><div class="eyebrow">A LITTLE SPACE FOR BIG IDEAS</div><h1>Your study nest</h1>
-      <p class="page-subtitle">Keep every subject, chapter, topic and formula in one calm place.</p></div>
+      <div><h1>Your subjects</h1></div>
     </div>
     <section class="empty-state">
-      <div class="empty-illustration" aria-hidden="true">✦</div>
-      <h2>Start with your first subject</h2>
-      <p>Add Biology, Physics, or whatever you're learning. You can organize it into chapters, parts and notes.</p>
-      <button class="button button-primary" type="button" data-action="add-subject">＋ Add a subject</button>
+      <div class="empty-illustration" aria-hidden="true">▤</div>
+      <h2>Add a subject</h2>
+      <button class="button button-primary" type="button" data-action="add-subject">＋ Subject</button>
     </section>`;
 }
 
@@ -185,19 +216,17 @@ function renderSubject(subject) {
   const chapterCount = subject.chapters.length;
   elements.content.innerHTML = `
     <div class="page-topline">
-      <div><div class="eyebrow">YOUR STUDY SPACE</div><h1>${escapeHtml(subject.name)}</h1>
-      <p class="page-subtitle">${chapterCount} ${chapterCount === 1 ? "chapter" : "chapters"} · Everything for this subject, together.</p></div>
+      <div><h1>${escapeHtml(subject.name)}</h1></div>
       <div class="page-actions">
-        <button class="button button-outline" type="button" data-action="edit-subject">Edit</button>
-        <button class="button button-primary" type="button" data-action="add-chapter">＋ Chapter</button>
+        <button class="icon-button" type="button" data-action="edit-subject" aria-label="Edit subject">✎</button>
+        <button class="button button-primary" type="button" data-action="add-chapter" aria-label="Add chapter">＋</button>
       </div>
     </div>
     ${chapterCount ? `<div class="chapter-grid">${subject.chapters.map((chapter, index) => chapterCard(chapter, index)).join("")}</div>` : `
       <section class="empty-state">
-        <div class="empty-illustration" aria-hidden="true">☼</div>
-        <h2>Your first chapter goes here</h2>
-        <p>Start with a chapter, then add parts, topics, notes or formulas whenever you need them.</p>
-        <button class="button button-primary" type="button" data-action="add-chapter">＋ Add a chapter</button>
+        <div class="empty-illustration" aria-hidden="true">▤</div>
+        <h2>Add a chapter</h2>
+        <button class="button button-primary" type="button" data-action="add-chapter" aria-label="Add chapter">＋</button>
       </section>`}
     <div class="subject-menu"><button class="text-button" type="button" data-action="delete-subject">Delete this subject</button></div>`;
 }
@@ -207,42 +236,85 @@ function chapterCard(chapter, index) {
   const parts = chapter.parts.length;
   return `<article class="chapter-card">
     <button class="chapter-open" type="button" data-action="open-chapter" data-id="${escapeHtml(chapter.id)}">
-      <span class="chapter-number">${String(index + 1).padStart(2, "0")}</span>
-      <span class="chapter-title">${escapeHtml(chapter.name)}</span>
+      <span class="chapter-number">${index + 1}</span>
+      <span class="chapter-title">Chapter</span>
       <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
     </button>
     <span class="card-menu">
-      <button class="icon-button" type="button" data-action="edit-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Edit ${escapeHtml(chapter.name)}">✎</button>
-      <button class="icon-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete ${escapeHtml(chapter.name)}">×</button>
+      <button class="icon-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete Chapter ${index + 1}">×</button>
     </span>
   </article>`;
 }
 
 function renderChapter(subject, chapter) {
   const directTopics = chapter.topics;
+  const chapterLabel = `Chapter ${subject.chapters.indexOf(chapter) + 1}`;
   elements.content.innerHTML = `
-    <div class="breadcrumb"><button type="button" data-action="back-subject">${escapeHtml(subject.name)}</button><span>›</span><span>${escapeHtml(chapter.name)}</span></div>
+    <div class="breadcrumb"><button type="button" data-action="back-subject">${escapeHtml(subject.name)}</button><span>›</span><span>${chapterLabel}</span></div>
     <div class="page-topline">
-      <div><div class="eyebrow">${escapeHtml(subject.name.toUpperCase())} · CHAPTER</div><h1>${escapeHtml(chapter.name)}</h1>
-      <p class="page-subtitle">Break this chapter into parts and keep its important things close.</p></div>
+      <div><h1>${chapterLabel}</h1></div>
       <div class="page-actions">
-        <button class="button button-outline" type="button" data-action="edit-chapter">Edit</button>
-        <button class="button button-primary" type="button" data-action="add-part">＋ Part</button>
+        <button class="button button-primary" type="button" data-action="add-part" aria-label="Add part">＋</button>
       </div>
     </div>
-    <div class="section-heading"><h2>Topics in this chapter</h2><button class="button button-outline" type="button" data-action="add-chapter-topic">＋ Add topic</button></div>
-    ${directTopics.length ? `<div class="topic-list">${directTopics.map(topic => topicCard(topic, "chapter")).join("")}</div>` : `<div class="inline-empty">Add chapter-wide notes, rules or formulas here.</div>`}
-    <div class="section-heading"><h2>Parts <span class="chapter-meta">(${chapter.parts.length})</span></h2><button class="button button-outline" type="button" data-action="add-part">＋ Add part</button></div>
-    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map(part => `
+    <div class="section-heading"><h2>Topics</h2><div class="topic-add-actions">
+      <button class="button button-outline" type="button" data-action="add-chapter-topic" aria-label="Add note">＋</button>
+      <button class="button button-outline" type="button" data-action="add-chapter-formula" aria-label="Draw formula">✎</button>
+    </div></div>
+    ${directTopics.length ? `<div class="topic-list">${directTopics.map(topic => topicCard(topic, "chapter")).join("")}</div>` : ""}
+    <div class="section-heading"><h2>Parts</h2><button class="button button-outline" type="button" data-action="add-part" aria-label="Add part">＋</button></div>
+    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => `
       <section class="part-card">
-        <div class="part-heading"><h3>${escapeHtml(part.name)}</h3><div class="part-actions">
-          <button class="icon-button" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}" aria-label="Add topic to ${escapeHtml(part.name)}">＋</button>
-          <button class="icon-button" type="button" data-action="edit-part" data-id="${escapeHtml(part.id)}" aria-label="Edit ${escapeHtml(part.name)}">✎</button>
-          <button class="icon-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" aria-label="Delete ${escapeHtml(part.name)}">×</button>
+        <div class="part-heading"><h3>Part ${index + 1}</h3><div class="part-actions">
+          <button class="icon-button" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}" aria-label="Add topic to Part ${index + 1}">＋</button>
+          <button class="icon-button" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}" aria-label="Draw formula in Part ${index + 1}">✎</button>
+          <button class="icon-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" aria-label="Delete part ${index + 1}">×</button>
         </div></div>
-        <div class="part-topics">${part.topics.length ? part.topics.map(topic => topicCard(topic, "part", part.id)).join("") : `<div class="inline-empty">No topics in this part yet.</div>`}</div>
-      </section>`).join("")}</div>` : `<div class="inline-empty">No parts yet. Add one to split this chapter into smaller sections.</div>`}
+        <div class="part-topics">${part.topics.map(topic => topicCard(topic, "part", part.id)).join("")}</div>
+      </section>`).join("")}</div>` : ""}
     <div class="subject-menu"><button class="text-button" type="button" data-action="delete-chapter">Delete this chapter</button></div>`;
+}
+
+function formatDueDate(dueAt) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+  }).format(new Date(dueAt));
+}
+
+function homeworkCard(item) {
+  const overdue = !item.completed && Date.parse(item.dueAt) < Date.now();
+  return `<article class="homework-card${item.completed ? " completed" : ""}">
+    <button class="homework-check${item.completed ? " checked" : ""}" type="button" data-action="toggle-homework" data-id="${escapeHtml(item.id)}" aria-label="${item.completed ? "Reopen" : "Complete"} ${escapeHtml(item.title)}">${item.completed ? "✓" : ""}</button>
+    <div class="homework-details">
+      <h2>${escapeHtml(item.title)}</h2>
+      <span class="homework-subject">${escapeHtml(item.subject)}</span>
+      <time class="homework-due${overdue ? " overdue" : ""}" datetime="${escapeHtml(item.dueAt)}">${overdue ? "Overdue · " : ""}${formatDueDate(item.dueAt)}</time>
+    </div>
+    <div class="homework-actions">
+      <button class="icon-button" type="button" data-action="edit-homework" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.title)}">✎</button>
+      <button class="icon-button" type="button" data-action="delete-homework" data-id="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.title)}">×</button>
+    </div>
+  </article>`;
+}
+
+function renderHomework() {
+  const pending = data.homework.filter(item => !item.completed)
+    .sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt));
+  const completed = data.homework.filter(item => item.completed)
+    .sort((left, right) => Date.parse(right.dueAt) - Date.parse(left.dueAt));
+  const allItems = [...pending, ...completed];
+  elements.content.innerHTML = `
+    <div class="page-topline">
+      <h1>Homework</h1>
+      <button class="button button-primary" type="button" data-action="add-homework" aria-label="Add homework">＋</button>
+    </div>
+    ${allItems.length ? `<div class="homework-list">${pending.length ? `<section><h2 class="homework-group-title">To do</h2>${pending.map(homeworkCard).join("")}</section>` : ""}
+      ${completed.length ? `<section><h2 class="homework-group-title">Done</h2>${completed.map(homeworkCard).join("")}</section>` : ""}</div>` : `
+      <section class="empty-state homework-empty">
+        <div class="empty-illustration" aria-hidden="true">✓</div>
+        <h2>All clear</h2>
+        <button class="button button-primary" type="button" data-action="add-homework">＋ Homework</button>
+      </section>`}`;
 }
 
 function topicCard(topic, location, partId = "") {
@@ -261,14 +333,14 @@ function topicCard(topic, location, partId = "") {
   </article>`;
 }
 
-function showEditor({ title, eyebrow = "ADD TO YOUR STUDY NEST", fields, submit, saveText = "Save" }) {
+function showEditor({ title, eyebrow = "ADD TO YOUR STUDY NEST", fields, submit, saveText = "Save", focusFirst = true }) {
   elements.dialogTitle.textContent = title;
   elements.dialogEyebrow.textContent = eyebrow;
   elements.saveButton.textContent = saveText;
   elements.dialogFields.innerHTML = fields;
   editorSubmit = submit;
   elements.dialog.showModal();
-  elements.dialog.querySelector("input, textarea, select")?.focus();
+  if (focusFirst) elements.dialog.querySelector("input, textarea, select")?.focus();
 }
 
 function textField(label, name, value = "", placeholder = "", required = true) {
@@ -306,50 +378,93 @@ function openSubjectEditor(subject = null) {
   });
 }
 
-function openChapterEditor(subject, chapter = null) {
+function addChapter(subject) {
+  subject.chapters.push({ id: makeId(), name: "", parts: [], topics: [] });
+  saveData();
+}
+
+function addPart(chapter) {
+  chapter.parts.push({ id: makeId(), name: "", topics: [] });
+  saveData();
+}
+
+function localDateTimeValue(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function openHomeworkEditor(item = null) {
+  const subjectValue = item?.subject || activeSubject()?.name || "";
+  const subjectOptions = data.subjects.map(subject => `<option value="${escapeHtml(subject.name)}"></option>`).join("");
   showEditor({
-    title: chapter ? "Edit chapter" : "Add a chapter",
-    fields: textField("Chapter name", "name", chapter?.name || "", "e.g. Cell biology"),
-    submit: values => {
-      if (chapter) chapter.name = values.get("name").trim();
-      else subject.chapters.push({ id: makeId(), name: values.get("name").trim(), parts: [], topics: [] });
-      saveData();
+    title: item ? "Edit homework" : "Add homework",
+    eyebrow: "HOMEWORK",
+    fields: `${textField("Task", "title", item?.title || "", "What do you need to do?", false)}
+      <div class="field"><label for="field-subject">Subject</label><input id="field-subject" name="subject" list="homework-subjects" value="${escapeHtml(subjectValue)}" placeholder="Choose or type a subject" required maxlength="100"><datalist id="homework-subjects">${subjectOptions}</datalist></div>
+      <div class="field"><label for="field-dueAt">Due date and time</label><input id="field-dueAt" name="dueAt" type="datetime-local" value="${localDateTimeValue(item?.dueAt)}" required></div>
+      <label class="reminder-option"><input type="checkbox" name="remind" ${item?.remind !== false ? "checked" : ""}><span>Remind me while the app is open</span></label>`,
+    submit: async values => {
+      let remind = values.get("remind") === "on";
+      let reminderNotice = "";
+      if (remind) {
+        if (!window.isSecureContext || !("Notification" in window)) {
+          remind = false;
+          reminderNotice = "Browser notifications aren't available here.";
+        } else if (Notification.permission !== "granted") {
+          const permission = Notification.permission === "denied" ? "denied" : await Notification.requestPermission();
+          if (permission !== "granted") {
+            remind = false;
+            reminderNotice = "Allow notifications in browser settings to get reminders.";
+          }
+        }
+      }
+
+      const updated = {
+        id: item?.id || makeId(),
+        title: values.get("title").trim() || "Homework",
+        subject: values.get("subject").trim(),
+        dueAt: new Date(values.get("dueAt")).toISOString(),
+        completed: item?.completed || false,
+        remind
+      };
+      const index = item ? data.homework.findIndex(entry => entry.id === item.id) : -1;
+      const previous = index >= 0 ? data.homework[index] : null;
+      if (index >= 0) data.homework[index] = updated;
+      else data.homework.push(updated);
+      if (!saveData()) {
+        if (previous) data.homework[index] = previous;
+        else data.homework.pop();
+        return false;
+      }
+      if (reminderNotice) showToast(reminderNotice);
+      return true;
     }
   });
 }
 
-function openPartEditor(chapter, part = null) {
-  showEditor({
-    title: part ? "Edit part" : "Add a part",
-    fields: textField("Part name", "name", part?.name || "", "e.g. Cell structure"),
-    submit: values => {
-      if (part) part.name = values.get("name").trim();
-      else chapter.parts.push({ id: makeId(), name: values.get("name").trim(), topics: [] });
-      saveData();
-    }
-  });
-}
-
-function openTopicEditor(topics, topic = null) {
+function openTopicEditor(topics, topic = null, defaultKind = "note") {
   let uploadedImageRemoved = false;
   let drawingCanvas;
   let drawingChanged = false;
   let clearDrawing = false;
+  const startingKind = topic?.kind || defaultKind;
   showEditor({
     title: topic ? "Edit topic" : "Add a topic",
-    fields: `${textField("Topic name", "title", topic?.title || "", "e.g. Newton's second law")}
+    focusFirst: startingKind !== "formula",
+    fields: `${textField("Title", "title", topic?.title || "", "Optional", false)}
       <div class="field"><label for="field-kind">Type</label><select id="field-kind" name="kind">
-        <option value="note" ${topic?.kind !== "formula" ? "selected" : ""}>Note / rule</option>
-        <option value="formula" ${topic?.kind === "formula" ? "selected" : ""}>Formula</option>
+        <option value="note" ${startingKind !== "formula" ? "selected" : ""}>Note / rule</option>
+        <option value="formula" ${startingKind === "formula" ? "selected" : ""}>Formula</option>
       </select></div>
-      <div class="field"><label for="field-content">Details</label><textarea id="field-content" name="content" maxlength="5000" placeholder="Write the explanation, formula, or reminder here...">${escapeHtml(topic?.content || "")}</textarea><span class="field-hint">Tip: use plain text for formulas, for example F = m × a.</span></div>
-      <section class="formula-visual-fields"${topic?.kind === "formula" ? "" : " hidden"} aria-label="Formula visual aids">
-        <div class="field"><label for="formula-image">Add a picture</label><input id="formula-image" name="image" type="file" accept="image/*"><span class="field-hint">Upload a photo or screenshot. It will be resized to fit on your phone.</span>
+      <div class="field"><label for="field-content">Notes</label><textarea id="field-content" name="content" maxlength="5000" placeholder="Optional">${escapeHtml(topic?.content || "")}</textarea></div>
+      <section class="formula-visual-fields"${startingKind === "formula" ? "" : " hidden"} aria-label="Formula visual aids">
+        <div class="field"><label for="formula-image">Photo</label><input id="formula-image" name="image" type="file" accept="image/*">
           <div id="image-preview-wrap"${topic?.image ? "" : " hidden"}>${topic?.image ? `<img class="visual-preview" src="${escapeHtml(topic.image)}" alt="Saved formula picture">` : ""}</div>
           <button id="remove-formula-image" class="text-button remove-visual"${topic?.image ? "" : " hidden"} type="button">Remove picture</button>
         </div>
-        <div class="field"><label for="formula-drawing">Or draw it</label><canvas id="formula-drawing" class="drawing-canvas" width="900" height="300" aria-label="Draw your formula or diagram here"></canvas>
-          <div class="drawing-controls"><span class="field-hint">Draw with your finger or mouse.</span><button id="clear-formula-drawing" class="text-button" type="button">Clear drawing</button></div>
+        <div class="field"><label for="formula-drawing">Draw formula</label><canvas id="formula-drawing" class="drawing-canvas" width="900" height="300" aria-label="Draw your formula or diagram here"></canvas>
+          <div class="drawing-controls"><span class="field-hint">Draw with your finger</span><button id="clear-formula-drawing" class="text-button" type="button">Clear</button></div>
         </div>
       </section>`,
     submit: async values => {
@@ -360,7 +475,7 @@ function openTopicEditor(topics, topic = null) {
       const drawing = clearDrawing ? "" : drawingChanged ? drawingCanvas.toDataURL("image/png") : topic?.drawing || "";
       const updated = {
         id: topic?.id || makeId(),
-        title: values.get("title").trim(),
+        title: values.get("title").trim() || (kind === "formula" ? "Formula" : "Note"),
         kind,
         content: values.get("content").trim(),
         image,
@@ -502,6 +617,50 @@ function showToast(message) {
   toastTimer = setTimeout(() => elements.toast.classList.remove("visible"), 2600);
 }
 
+function scheduleHomeworkReminders() {
+  reminderTimers.forEach(timer => clearTimeout(timer));
+  reminderTimers.clear();
+  if (!("Notification" in window) || window.Notification.permission !== "granted") return;
+  for (const item of data.homework) {
+    if (item.completed || item.remind !== true) continue;
+    const delay = Date.parse(item.dueAt) - Date.now();
+    if (delay <= 0) continue;
+    const timer = setTimeout(() => {
+      reminderTimers.delete(item.id);
+      const current = data.homework.find(entry => entry.id === item.id);
+      if (!current || current.completed || current.remind !== true) return;
+      if (Date.parse(current.dueAt) > Date.now()) {
+        scheduleHomeworkReminders();
+        return;
+      }
+      current.remind = false;
+      const reminder = { ...current };
+      saveData();
+      displayHomeworkReminder(reminder);
+    }, Math.min(delay, 2147483647));
+    reminderTimers.set(item.id, timer);
+  }
+}
+
+async function displayHomeworkReminder(item) {
+  try {
+    const options = {
+      body: `${item.subject} · Due now`,
+      icon: "./icon.png",
+      tag: `homework-${item.id}`
+    };
+    const registration = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (registration && typeof registration.showNotification === "function") {
+      await registration.showNotification(item.title, options);
+    } else {
+      new window.Notification(item.title, options);
+    }
+  } catch (error) {
+    console.error("Could not display a homework reminder.", error);
+    showToast("Couldn't display the homework reminder.");
+  }
+}
+
 function confirmDelete(message) {
   return window.confirm(message);
 }
@@ -518,39 +677,40 @@ function handleAction(button) {
     activeChapterId = null;
     saveData();
   }
-  if (action === "add-chapter" && subject) openChapterEditor(subject);
-  if ((action === "edit-chapter-item" || action === "delete-chapter-item") && subject) {
+  if (action === "add-chapter" && subject) addChapter(subject);
+  if (action === "delete-chapter-item" && subject) {
     const selected = subject.chapters.find(item => item.id === button.dataset.id);
-    if (selected && action === "edit-chapter-item") openChapterEditor(subject, selected);
-    if (selected && action === "delete-chapter-item" && confirmDelete(`Delete "${selected.name}" and all its parts and topics? This cannot be undone.`)) {
+    const number = subject.chapters.indexOf(selected) + 1;
+    if (selected && confirmDelete(`Delete Chapter ${number} and all its parts and topics? This cannot be undone.`)) {
       subject.chapters = subject.chapters.filter(item => item.id !== selected.id);
       saveData();
     }
   }
   if (action === "open-chapter" && subject) { activeChapterId = button.dataset.id; render(); }
   if (action === "back-subject") { activeChapterId = null; render(); }
-  if (action === "edit-chapter" && subject && chapter) openChapterEditor(subject, chapter);
-  if (action === "delete-chapter" && subject && chapter && confirmDelete(`Delete "${chapter.name}" and all its parts and topics? This cannot be undone.`)) {
+  if (action === "delete-chapter" && subject && chapter && confirmDelete(`Delete Chapter ${subject.chapters.indexOf(chapter) + 1} and all its parts and topics? This cannot be undone.`)) {
     subject.chapters = subject.chapters.filter(item => item.id !== chapter.id);
     activeChapterId = null;
     saveData();
   }
-  if (action === "add-part" && chapter) openPartEditor(chapter);
-  if (action === "edit-part" && chapter) {
-    const part = chapter.parts.find(item => item.id === button.dataset.id);
-    if (part) openPartEditor(chapter, part);
-  }
+  if (action === "add-part" && chapter) addPart(chapter);
   if (action === "delete-part" && chapter) {
     const part = chapter.parts.find(item => item.id === button.dataset.id);
-    if (part && confirmDelete(`Delete "${part.name}" and all its topics? This cannot be undone.`)) {
+    const number = chapter.parts.indexOf(part) + 1;
+    if (part && confirmDelete(`Delete Part ${number} and all its topics? This cannot be undone.`)) {
       chapter.parts = chapter.parts.filter(item => item.id !== part.id);
       saveData();
     }
   }
   if (action === "add-chapter-topic" && chapter) openTopicEditor(chapter.topics);
+  if (action === "add-chapter-formula" && chapter) openTopicEditor(chapter.topics, null, "formula");
   if (action === "add-part-topic" && chapter) {
     const part = chapter.parts.find(item => item.id === button.dataset.id);
     if (part) openTopicEditor(part.topics);
+  }
+  if (action === "add-part-formula" && chapter) {
+    const part = chapter.parts.find(item => item.id === button.dataset.id);
+    if (part) openTopicEditor(part.topics, null, "formula");
   }
   if ((action === "edit-topic" || action === "delete-topic") && chapter) {
     const topics = button.dataset.location === "part"
@@ -565,10 +725,33 @@ function handleAction(button) {
       saveData();
     }
   }
+  if (action === "add-homework") openHomeworkEditor();
+  if (action === "edit-homework") {
+    const item = data.homework.find(entry => entry.id === button.dataset.id);
+    if (item) openHomeworkEditor(item);
+  }
+  if (action === "toggle-homework") {
+    const item = data.homework.find(entry => entry.id === button.dataset.id);
+    if (item) {
+      item.completed = !item.completed;
+      if (item.completed) item.remind = false;
+      saveData();
+    }
+  }
+  if (action === "delete-homework") {
+    const item = data.homework.find(entry => entry.id === button.dataset.id);
+    if (item && confirmDelete(`Delete "${item.title}"? This cannot be undone.`)) {
+      data.homework = data.homework.filter(entry => entry.id !== item.id);
+      saveData();
+    }
+  }
 }
 
 document.querySelector("#add-subject").addEventListener("click", () => openSubjectEditor());
 document.querySelector("#mobile-add-subject").addEventListener("click", () => openSubjectEditor());
+document.querySelectorAll("[data-section-target]").forEach(button => {
+  button.addEventListener("click", () => selectSection(button.dataset.sectionTarget));
+});
 themeButtons.forEach(button => button.addEventListener("click", toggleTheme));
 document.querySelector("#mobile-export-data").addEventListener("click", downloadBackup);
 document.querySelector("#mobile-import-data").addEventListener("click", () => elements.importFile.click());
@@ -611,6 +794,7 @@ elements.importFile.addEventListener("change", async () => {
     if (!isValidData(restored)) throw new Error("The selected file is not a valid Study Nest backup.");
     if (confirmDelete("Replace the subjects on this device with the backup?")) {
       data = restored;
+      if (!Array.isArray(data.homework)) data.homework = [];
       activeSubjectId = data.subjects[0]?.id ?? null;
       activeChapterId = null;
       saveData();

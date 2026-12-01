@@ -1,5 +1,6 @@
 const STORAGE_KEY = "study-nest-data-v1";
 const THEME_KEY = "study-nest-theme";
+const LANGUAGE_KEY = "study-nest-language";
 const COLORS = [
   { id: "violet", name: "Violet", dot: "#8b81ed", light: "#6d63d9", lightText: "#554bc3", lightSoft: "#eeedff", dark: "#7266c2", darkText: "#c0b8ff", darkSoft: "#302d49" },
   { id: "blue", name: "Blue", dot: "#5590da", light: "#3975c2", lightText: "#2c5e9f", lightSoft: "#eaf2ff", dark: "#4777b4", darkText: "#b5d0ff", darkSoft: "#26364f" },
@@ -8,6 +9,123 @@ const COLORS = [
   { id: "orange", name: "Orange", dot: "#e3a04d", light: "#bd7826", lightText: "#985e1d", lightSoft: "#fff1df", dark: "#a36a2b", darkText: "#ffd29b", darkSoft: "#493524" },
   { id: "rose", name: "Rose", dot: "#db788d", light: "#bf5a73", lightText: "#a1445b", lightSoft: "#ffedf0", dark: "#a65269", darkText: "#ffc0cc", darkSoft: "#492d37" }
 ];
+const BADINI_TRANSLATIONS = {
+  "Study": "خوێندن",
+  "Progress": "پێشڤەچوون",
+  "Homework": "کارێن مالێ",
+  "Settings": "ڕێکخستن",
+  "SUBJECTS": "بابەت",
+  "Subjects": "بابەت",
+  "Your subjects": "بابەتێن تە",
+  "Subject": "بابەت",
+  "Add a subject": "بابەتەکێ زێدە بکە",
+  "Add subject": "زێدەکرنا بابەتەکێ",
+  "Add a chapter": "بەشەکێ زێدە بکە",
+  "Chapter": "بەش",
+  "Parts": "پشک",
+  "Add part": "پشکەکێ زێدە بکە",
+  "Part": "پشک",
+  "Add topic": "بابەتەکێ زێدە بکە",
+  "Add a topic": "بابەتەکێ زێدە بکە",
+  "Topic": "بابەت",
+  "Notes": "تێبینی",
+  "Note / rule": "تێبینی / یاسا",
+  "Formula": "فۆرمول",
+  "FORMULA": "فۆرمول",
+  "NOTE": "تێبینی",
+  "Draw": "نەخشە بکێشە",
+  "Title": "ناڤ",
+  "Type": "جۆر",
+  "Photo": "وێنە",
+  "Draw formula": "فۆرمولێ بکێشە",
+  "Remove picture": "وێنە ژێببە",
+  "Clear": "پاک بکە",
+  "Draw with your finger": "بە انگشتێ خۆ بکێشە",
+  "Edit": "دەستکاری",
+  "Done": "تەواو",
+  "Edit subject": "دەستکاریا بابەتێ",
+  "Edit topic": "دەستکاریا بابەتێ",
+  "Edit homework": "دەستکاریا کاری مالێ",
+  "Delete subject": "بابەتێ ژێببە",
+  "Delete": "ژێببە",
+  "Add chapter": "بەشەکێ زێدە بکە",
+  "Add homework": "کاری مالێ زێدە بکە",
+  "All clear": "هەموو تشت تەواوە",
+  "To do": "ماوە بۆ کرن",
+  "study items": "تشتێن خوێندنێ",
+  "Appearance": "دیمەن",
+  "Theme": "ڕەنگ",
+  "Light": "روون",
+  "Dark": "تاریک",
+  "Auto": "خۆکار",
+  "Backup": "پاشەکەفت",
+  "Help": "یارمەتی",
+  "Quick guide": "ڕێنماییا کورت",
+  "Open quick guide": "ڕێنماییا کورت ڤەکە",
+  "QUICK GUIDE": "ڕێنماییا کورت",
+  "Welcome to Study Nest": "ب خێر هاتی بۆ Study Nest",
+  "Three quick tips to get started.": "سێ ئامۆژگاریێن کورت بۆ دەستپێکرنێ.",
+  "Your study path": "ڕێکا خوێندنا تە",
+  "Add subjects, then chapters, parts, and topics.": "بابەتان زێدە بکە، پاشی بەش، پشک و بابەتان زێدە بکە.",
+  "Edit and draw": "دەستکاری بکە و نەخشە بکێشە",
+  "Tap Edit to add content. Draw formulas with your finger.": "بۆ زێدەکرنا ناڤەروکێ، دوگمەیا دەستکاری بکار بینە. فۆرمولان ب انگشتێ خۆ بکێشە.",
+  "Keep track": "چاڤدێری بکە",
+  "Mark chapters and parts complete in Progress. Add homework with due dates.": "بەش و پشک ل پێشڤەچوونێ تەواو بکە. کارێن مالێ ب رۆژا تەمامکرنێ زێدە بکە.",
+  "Start studying": "دەست ب خوێندنێ بکە",
+  "Download backup": "پاشەکەفتێ دابگرە",
+  "Restore backup": "پاشەکەفتێ ڤەگەڕینە",
+  "Language": "زمان",
+  "English": "ئینگلیزی",
+  "Kurdish Badini": "کوردی بادینی",
+  "Save": "پاشەکەفت بکە",
+  "Cancel": "هەلوەشینە",
+  "Close dialog": "پەنجەرێ داخە",
+  "Close subjects": "بابەتان داخە",
+  "Close subject switcher": "گوهۆڕینا بابەتان داخە",
+  "Open subject switcher": "گوهۆڕینا بابەتان ڤەکە",
+  "Add to your study nest": "زێدە بکە بۆ خوێندنا تە",
+  "ADD TO YOUR STUDY NEST": "زێدە بکە بۆ خوێندنا تە",
+  "Task": "کار",
+  "Due date and time": "رۆژ و دەمێ تەمامکرنێ",
+  "Remind me while the app is open": "دەمێ ئەپ ڤەکریە، بیرم بخە",
+  "What do you need to do?": "تو پێدڤیە چ بکەی؟",
+  "Choose or type a subject": "بابەتەکێ هەلبژێرە یان بنڤیسە",
+  "Optional": "ئارەزوومەندانە",
+  "Subject color": "ڕەنگێ بابەتێ",
+  "Formula visual aids": "یارمەتیێن وێنەیی یێن فۆرمولێ",
+  "Saved formula picture": "وێنەیا فۆرمولێ یا پاشەکەفتکری",
+  "Picture selected for this formula": "وێنەیا هەلبژارتی بۆ ئەڤێ فۆرمولێ",
+  "Hand-drawn formula or diagram": "فۆرمول یان نەخشەیا دەستکاری",
+  "Formula picture": "وێنەیا فۆرمولێ",
+  "Study progress": "پێشڤەچوونا خوێندنێ",
+  "Add a subject first": "سەرەتا بابەتەکێ زێدە بکە",
+  "Download a backup": "پاشەکەفتێ دابگرە",
+  "Restore a backup": "پاشەکەفتێ ڤەگەڕینە",
+  "Backup downloaded.": "پاشەکەفت هاتە داگرتن.",
+  "Backup restored.": "پاشەکەفت هاتە ڤەگەڕاندن.",
+  "That file isn't valid JSON.": "ئەو فایل JSON نینە.",
+  "That file isn't valid JSON": "ئەو فایل JSON نینە",
+  "Couldn't save this setting.": "نەشیا ئەڤ ڕێکخستنە پاشەکەفت بکەت.",
+  "Couldn't save. Your phone storage may be full.": "نەشیا پاشەکەفت بکەت؛ لەوانەیە بەرگەها تەلیفونێ تەماڤ بووبیت.",
+  "Couldn't display the homework reminder.": "نەشیا ئاگەهداریا کاری مالێ نیشان بدەت.",
+  "Browser notifications aren't available here.": "ئاگەهداریێن وێبگەڕێ ل ڤێرێ بەردەست نینن.",
+  "Allow notifications in browser settings to get reminders.": "بۆ وەرگرتنا ئاگەهداریان، ل ڕێکخستنێن وێبگەڕێ ڕێ بدە.",
+  "Choose an image file.": "فایلا وێنەیەکێ هەلبژێرە.",
+  "Choose an image smaller than 12 MB.": "وێنەیەکێ بچووکتر ژ 12 MB هەلبژێرە.",
+  "Couldn't open that image. Try choosing a different picture.": "نەشیا ئەو وێنە ڤەکەت؛ وێنەیەکا دی هەلبژێرە.",
+  "That picture is too large to save. Try a smaller image.": "ئەو وێنە زۆر مەزنە؛ وێنەیەکا بچووکتر هەلبژێرە.",
+  "Couldn't save this item.": "نەشیا ئەڤ تشتە پاشەکەفت بکەت.",
+  "Saved data couldn't be read. You can try restoring a backup.": "نەشیا داتایێن پاشەکەفتکری بخوینیت؛ دەتوانی پاشەکەفتەکێ ڤەگەڕینی.",
+  "That backup format isn't recognized. Choose a Study Nest JSON backup with a subjects list.": "فۆرماتێ ئەڤێ پاشەکەفتێ ناهێتە ناسین؛ پاشەکەفتەکا JSON یا Study Nest یان لیستەکا بابەتان هەلبژێرە.",
+  "Some unsupported pictures were skipped.": "هندەک وێنەیێن پشتەڤانی نەکری هاتن پەڕاندن.",
+  "Some homework without a readable due date was skipped.": "هندەک کارێن مالێ یێن بێ رۆژا دیار هاتن پەڕاندن.",
+  "No homework due date": "رۆژا کاری مالێ نینە",
+  "Overdue": "دەمێ وێ چوویە",
+  "Overdue ·": "دەمێ وێ چوویە ·",
+  "Due now": "دەمێ وێ ئێستایە"
+};
+const textSource = new WeakMap();
+const attributeSource = new WeakMap();
 
 const elements = {
   subjectList: document.querySelector("#subject-list"),
@@ -20,6 +138,7 @@ const elements = {
   content: document.querySelector("#content"),
   mainContent: document.querySelector(".main-content"),
   dialog: document.querySelector("#editor-dialog"),
+  quickGuideDialog: document.querySelector("#quick-guide-dialog"),
   form: document.querySelector("#editor-form"),
   dialogTitle: document.querySelector("#dialog-title"),
   dialogEyebrow: document.querySelector("#dialog-eyebrow"),
@@ -31,6 +150,7 @@ const elements = {
 
 const themeColor = document.querySelector('meta[name="theme-color"]');
 let themePreference = readThemePreference();
+let languagePreference = readLanguagePreference();
 let isEditMode = false;
 
 function isHexColor(value) {
@@ -45,6 +165,108 @@ function readThemePreference() {
     console.error("Could not read your appearance preference.", error);
     return "system";
   }
+}
+
+function readLanguagePreference() {
+  try {
+    return localStorage.getItem(LANGUAGE_KEY) === "badini" ? "badini" : "english";
+  } catch (error) {
+    console.error("Could not read your language preference.", error);
+    return "english";
+  }
+}
+
+function shouldShowQuickGuide() {
+  try {
+    return localStorage.getItem("study-nest-guide-seen") !== "true" &&
+      !localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    console.error("Could not check whether the quick guide has been seen.", error);
+    return false;
+  }
+}
+
+function markQuickGuideSeen() {
+  try {
+    localStorage.setItem("study-nest-guide-seen", "true");
+  } catch (error) {
+    console.error("Could not save the quick guide preference.", error);
+  }
+}
+
+function openQuickGuide() {
+  if (!elements.quickGuideDialog.open) elements.quickGuideDialog.showModal();
+}
+
+function localizedValue(value) {
+  const trimmed = value.trim();
+  const iconPrefix = trimmed.match(/^(?:＋|✎)\s*/)?.[0] || "";
+  const source = trimmed.slice(iconPrefix.length);
+  let translated = BADINI_TRANSLATIONS[source];
+  if (!translated && source.startsWith("Backup restored. ")) {
+    const warnings = source.slice("Backup restored. ".length).match(/[^.]+\./g) || [];
+    translated = `${BADINI_TRANSLATIONS["Backup restored."]} ${warnings.map(warning =>
+      BADINI_TRANSLATIONS[warning.trim()] || warning.trim()).join(" ")}`;
+  }
+  if (!translated) {
+    let match = source.match(/^(Chapter|Part) (\d+)$/);
+    if (match) translated = `${match[1] === "Chapter" ? "بەش" : "پشک"} ${match[2]}`;
+    match = source.match(/^(\d+) (?:part|parts) · (\d+) (?:topic|topics)$/);
+    if (!translated && match) translated = `${match[1]} پشک · ${match[2]} بابەت`;
+    match = source.match(/^(\d+) of (\d+) chapters$/);
+    if (!translated && match) translated = `${match[1]} ژ ${match[2]} بەش`;
+    match = source.match(/^(\d+) of (\d+) study items$/);
+    if (!translated && match) translated = `${match[1]} ژ ${match[2]} تشتێن خوێندنێ`;
+    match = source.match(/^Delete Chapter (\d+)$/);
+    if (!translated && match) translated = `بەش ${match[1]} ژێببە`;
+    match = source.match(/^Delete part (\d+)$/i);
+    if (!translated && match) translated = `پشک ${match[1]} ژێببە`;
+    match = source.match(/^Delete Chapter (\d+) and all its parts and topics\? This cannot be undone\.$/);
+    if (!translated && match) translated = `بەش ${match[1]} و هەمی پشک و بابەتێن وێ ژێببە؟ ئەڤ کارە ناگەڕێتەڤە.`;
+    match = source.match(/^Delete Part (\d+) and all its topics\? This cannot be undone\.$/);
+    if (!translated && match) translated = `پشک ${match[1]} و هەمی بابەتێن وێ ژێببە؟ ئەڤ کارە ناگەڕێتەڤە.`;
+    match = source.match(/^Delete "(.+)" and everything inside it\? This cannot be undone\.$/);
+    if (!translated && match) translated = `بابەتێ "${match[1]}" و هەمی تشتێن ناڤ وێ ژێببە؟ ئەڤ کارە ناگەڕێتەڤە.`;
+    match = source.match(/^Delete "(.+)"\? This cannot be undone\.$/);
+    if (!translated && match) translated = `"${match[1]}" ژێببە؟ ئەڤ کارە ناگەڕێتەڤە.`;
+    match = source.match(/^Edit (.+)$/);
+    if (!translated && match) translated = `${match[1]} دەستکاری بکە`;
+    match = source.match(/^(Complete|Reopen) (.+)$/);
+    if (!translated && match) translated = `${match[1] === "Complete" ? "تەواو بکە" : "دوبارە بکە"}: ${match[2]}`;
+    match = source.match(/^Delete (.+)$/);
+    if (!translated && match) translated = `${match[1]} ژێببە`;
+  }
+  if (!translated) return value;
+  const start = value.indexOf(trimmed);
+  return `${value.slice(0, start)}${iconPrefix}${translated}${value.slice(start + trimmed.length)}`;
+}
+
+function applyLanguage() {
+  const isBadini = languagePreference === "badini";
+  document.documentElement.lang = isBadini ? "ku-Arab" : "en";
+  document.documentElement.dir = isBadini ? "rtl" : "ltr";
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement.closest("[data-user-content]")) continue;
+    if (!textSource.has(node)) textSource.set(node, node.nodeValue);
+    const source = textSource.get(node);
+    node.nodeValue = isBadini ? localizedValue(source) : source;
+  }
+  const attributes = ["aria-label", "placeholder", "title", "alt"];
+  document.body.querySelectorAll("*").forEach(element => {
+    let sources = attributeSource.get(element);
+    if (!sources) {
+      sources = new Map();
+      attributeSource.set(element, sources);
+    }
+    attributes.forEach(attribute => {
+      if (!element.hasAttribute(attribute)) return;
+      if (!sources.has(attribute)) sources.set(attribute, element.getAttribute(attribute));
+      const source = sources.get(attribute);
+      element.setAttribute(attribute, isBadini ? localizedValue(source) : source);
+    });
+  });
 }
 
 function applyTheme(theme) {
@@ -86,7 +308,22 @@ function setThemePreference(preference) {
     showToast("Couldn't save this setting.");
   }
   applyTheme(effectiveTheme());
-  if (activeSection === "settings") renderSettings();
+  if (activeSection === "settings") {
+    renderSettings();
+    applyLanguage();
+  }
+}
+
+function setLanguagePreference(preference) {
+  if (preference !== "english" && preference !== "badini") return;
+  languagePreference = preference;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, preference);
+  } catch (error) {
+    console.error("Could not save your language preference.", error);
+    showToast("Couldn't save this setting.");
+  }
+  render();
 }
 
 let startupWarning = null;
@@ -141,6 +378,7 @@ function isValidPart(part) {
   return Boolean(part && typeof part === "object" &&
     (part.id === undefined || typeof part.id === "string") &&
     (part.name === undefined || typeof part.name === "string") &&
+    (part.completed === undefined || typeof part.completed === "boolean") &&
     (part.topics === undefined || Array.isArray(part.topics) && part.topics.every(isValidTopic)));
 }
 
@@ -181,6 +419,10 @@ function normalizeData(value) {
           part.name = "";
           changed = true;
         }
+        if (part.completed === undefined) {
+          part.completed = false;
+          changed = true;
+        }
         if (!Array.isArray(part.topics)) {
           part.topics = [];
           changed = true;
@@ -188,7 +430,7 @@ function normalizeData(value) {
       }
       if (Array.isArray(chapter.topics)) {
         if (chapter.topics.length) {
-          if (!chapter.parts.length) chapter.parts.push({ id: makeId(), name: "", topics: [] });
+          if (!chapter.parts.length) chapter.parts.push({ id: makeId(), name: "", completed: false, topics: [] });
           chapter.parts[0].topics.push(...chapter.topics);
         }
         delete chapter.topics;
@@ -211,6 +453,146 @@ function isValidTopic(topic) {
     typeof topic.content === "string" && (topic.kind === "note" || topic.kind === "formula") &&
     ["image", "drawing"].every(key => topic[key] === undefined ||
       typeof topic[key] === "string" && topic[key].length <= 1200000 && /^data:image\/(?:jpeg|png|webp);base64,/.test(topic[key]));
+}
+
+function normalizeBackup(parsed) {
+  const candidates = [];
+  if (typeof parsed === "string") {
+    try {
+      candidates.push(JSON.parse(parsed.replace(/^\uFEFF/, "")));
+    } catch (error) {
+      console.warn("Could not read the backup's JSON text.", error);
+    }
+  } else candidates.push(parsed);
+  const wrapperKeys = ["data", "backup", "studyNest", "StudyNest", "studyNestData", "studyNestBackup", "backupData", "backupContents", "studyData", "exportedData", "payload", "study-nest", STORAGE_KEY];
+  for (let index = 0; index < candidates.length; index += 1) {
+    const candidate = candidates[index];
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
+    wrapperKeys.forEach(key => {
+      const wrapped = candidate[key];
+      if (typeof wrapped === "string") {
+        try {
+          candidates.push(JSON.parse(wrapped.replace(/^\uFEFF/, "")));
+        } catch (error) {
+          console.warn(`Could not read nested backup data at "${key}".`, error);
+        }
+      } else if (wrapped && typeof wrapped === "object") {
+        candidates.push(wrapped);
+      }
+    });
+  }
+  const sources = candidates.filter(candidate => candidate && typeof candidate === "object" &&
+    !Array.isArray(candidate) && Array.isArray(candidate.subjects) &&
+    candidate.subjects.every(item => item && typeof item === "object" && !Array.isArray(item)));
+  let emptyBackup = null;
+  for (const source of sources) {
+    const restored = normalizeBackupCandidate(source);
+    if (restored?.data.subjects.length) return restored;
+    if (restored) emptyBackup = restored;
+  }
+  return emptyBackup;
+}
+
+function normalizeBackupCandidate(source) {
+  const backup = { subjects: [], homework: [] };
+  const warnings = { removedMedia: false, skippedHomework: false };
+  for (const [subjectIndex, item] of source.subjects.entries()) {
+    const name = typeof item.name === "string" ? item.name : typeof item.title === "string" ? item.title : `Subject ${subjectIndex + 1}`;
+    const color = COLORS.some(option => option.id === item.color) || isHexColor(item.color)
+      ? item.color
+      : COLORS[subjectIndex % COLORS.length].dot;
+    const chapters = item.chapters === undefined ? [] : item.chapters;
+    if (!Array.isArray(chapters)) return null;
+    const subject = { id: typeof item.id === "string" ? item.id : makeId(), name, color, chapters: [] };
+    for (const oldChapter of chapters) {
+      if (!oldChapter || typeof oldChapter !== "object" || Array.isArray(oldChapter)) return null;
+      const oldParts = oldChapter.parts === undefined ? [] : oldChapter.parts;
+      if (!Array.isArray(oldParts)) return null;
+      const chapter = {
+        id: typeof oldChapter.id === "string" ? oldChapter.id : makeId(),
+        name: typeof oldChapter.name === "string" ? oldChapter.name : "",
+        completed: oldChapter.completed === true,
+        parts: []
+      };
+      for (const oldPart of oldParts) {
+        if (!oldPart || typeof oldPart !== "object" || Array.isArray(oldPart)) return null;
+        const oldTopics = oldPart.topics === undefined ? [] : oldPart.topics;
+        if (!Array.isArray(oldTopics)) return null;
+        const part = {
+          id: typeof oldPart.id === "string" ? oldPart.id : makeId(),
+          name: typeof oldPart.name === "string" ? oldPart.name : "",
+          completed: oldPart.completed === true,
+          topics: []
+        };
+        for (const oldTopic of oldTopics) {
+          const topic = normalizeBackupTopic(oldTopic, warnings);
+          if (!topic) return null;
+          part.topics.push(topic);
+        }
+        chapter.parts.push(part);
+      }
+      const oldChapterTopics = oldChapter.topics === undefined ? [] : oldChapter.topics;
+      if (!Array.isArray(oldChapterTopics)) return null;
+      if (oldChapterTopics.length) {
+        if (!chapter.parts.length) chapter.parts.push({ id: makeId(), name: "", completed: false, topics: [] });
+        for (const oldTopic of oldChapterTopics) {
+          const topic = normalizeBackupTopic(oldTopic, warnings);
+          if (!topic) return null;
+          chapter.parts[0].topics.push(topic);
+        }
+      }
+      subject.chapters.push(chapter);
+    }
+    backup.subjects.push(subject);
+  }
+
+  if (source.homework != null && !Array.isArray(source.homework)) return null;
+  for (const oldItem of source.homework || []) {
+    const item = normalizeBackupHomework(oldItem);
+    if (!item) {
+      warnings.skippedHomework = true;
+      continue;
+    }
+    backup.homework.push(item);
+  }
+  return isValidData(backup) ? { data: backup, warnings } : null;
+}
+
+function normalizeBackupTopic(item, warnings) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const kind = item.kind === "formula" || item.type === "formula" ? "formula" : "note";
+  const title = typeof item.title === "string" ? item.title : typeof item.name === "string" ? item.name : kind === "formula" ? "Formula" : "Note";
+  const content = typeof item.content === "string" ? item.content
+    : typeof item.text === "string" ? item.text : typeof item.notes === "string" ? item.notes : "";
+  const topic = { id: typeof item.id === "string" ? item.id : makeId(), title, content, kind };
+  for (const key of ["image", "drawing"]) {
+    if (item[key] === undefined || item[key] === "") continue;
+    if (typeof item[key] === "string" && item[key].length <= 1200000 && /^data:image\/(?:jpeg|png|webp);base64,/.test(item[key])) {
+      topic[key] = item[key];
+    } else {
+      warnings.removedMedia = true;
+    }
+  }
+  return topic;
+}
+
+function normalizeBackupHomework(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const title = typeof item.title === "string" ? item.title
+    : typeof item.task === "string" ? item.task : typeof item.name === "string" ? item.name : "Homework";
+  const subject = typeof item.subject === "string" ? item.subject
+    : typeof item.subjectName === "string" ? item.subjectName : "Other";
+  const dueValue = item.dueAt ?? item.dueDate ?? item.due ?? item.date;
+  const dueDate = dueValue === undefined ? null : new Date(dueValue);
+  if (!dueDate || Number.isNaN(dueDate.getTime())) return null;
+  return {
+    id: typeof item.id === "string" ? item.id : makeId(),
+    title,
+    subject,
+    dueAt: dueDate.toISOString(),
+    completed: item.completed === true || item.done === true,
+    remind: item.remind === true
+  };
 }
 
 function saveData() {
@@ -270,6 +652,7 @@ function render() {
   }
   applyTheme(effectiveTheme());
   scheduleHomeworkReminders();
+  applyLanguage();
 }
 
 function selectSection(section) {
@@ -287,19 +670,13 @@ function renderSubjects() {
   data.subjects.forEach((subject, index) => {
     const color = COLORS.find(option => option.id === subject.color) || COLORS[index % COLORS.length];
     const dot = isHexColor(subject.color) ? subject.color : color.dot;
-    const desktop = document.createElement("button");
-    desktop.type = "button";
-    desktop.className = `subject-item${subject.id === activeSubjectId ? " active" : ""}`;
-    desktop.innerHTML = `<span class="subject-dot" style="--dot:${dot}"></span><span>${escapeHtml(subject.name)}</span>`;
-    desktop.addEventListener("click", () => selectSubject(subject.id));
-    elements.subjectList.append(desktop);
-
-    const mobile = document.createElement("button");
-    mobile.type = "button";
-    mobile.className = `mobile-subject${subject.id === activeSubjectId ? " active" : ""}`;
-    mobile.innerHTML = `<span class="subject-dot" style="--dot:${dot}"></span>${escapeHtml(subject.name)}`;
-    mobile.addEventListener("click", () => selectSubject(subject.id));
-    elements.mobileSubjects.append(mobile);
+    const active = subject.id === activeSubjectId;
+    const subjectContent = className => `<button class="${className}${active ? " active" : ""}" type="button" data-action="select-subject" data-id="${escapeHtml(subject.id)}">
+      <span class="subject-dot" style="--dot:${dot}"></span><span data-user-content>${escapeHtml(subject.name)}</span>
+    </button>`;
+    const swipe = (className, rowClass) => swipeItem(subjectContent(className), "delete-subject-item", subject.id, `Delete ${subject.name}`, rowClass);
+    elements.subjectList.insertAdjacentHTML("beforeend", swipe("subject-item", "subject-swipe-row"));
+    elements.mobileSubjects.insertAdjacentHTML("beforeend", swipe("mobile-subject", "subject-swipe-row"));
   });
 }
 
@@ -321,6 +698,16 @@ function closeSubjectDrawer() {
   elements.subjectMenuToggle.setAttribute("aria-expanded", "false");
 }
 
+function swipeItem(content, action, id, label, extraClass = "", parentId = null) {
+  const parentAttribute = parentId ? ` data-chapter-id="${escapeHtml(parentId)}"` : "";
+  const deleteAction = isEditMode ? `<div class="swipe-delete-tray">
+    <button class="swipe-delete-button" type="button" data-action="${action}" data-id="${escapeHtml(id)}"${parentAttribute} aria-label="${escapeHtml(label)}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+    </button>
+  </div>` : "";
+  return `<div class="swipe-row ${extraClass}" data-swipe-enabled="${isEditMode}">${deleteAction}<div class="swipe-surface">${content}</div></div>`;
+}
+
 function renderWelcome() {
   elements.content.innerHTML = `
     <div class="page-topline">
@@ -337,11 +724,10 @@ function renderSubject(subject) {
   const chapterCount = subject.chapters.length;
   elements.content.innerHTML = `
     <div class="page-topline">
-      <div><h1>${escapeHtml(subject.name)}</h1></div>
+      <div><h1 data-user-content>${escapeHtml(subject.name)}</h1></div>
       <div class="page-actions">
         ${editModeButton()}
         ${isEditMode ? `<button class="icon-button" type="button" data-action="edit-subject" aria-label="Edit subject">✎</button>
-          <button class="button button-quiet" type="button" data-action="delete-subject">Delete subject</button>
         <button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
       </div>
     </div>
@@ -356,65 +742,59 @@ function renderSubject(subject) {
 function chapterCard(chapter, index) {
   const topicCount = chapter.parts.reduce((sum, part) => sum + part.topics.length, 0);
   const parts = chapter.parts.length;
-  return `<article class="chapter-card">
+  return swipeItem(`<article class="chapter-card">
     <button class="chapter-open" type="button" data-action="open-chapter" data-id="${escapeHtml(chapter.id)}">
       <span class="chapter-number">${index + 1}</span>
       <span class="chapter-title">Chapter</span>
       <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
     </button>
-    ${isEditMode ? `<span class="card-menu">
-      <button class="icon-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete Chapter ${index + 1}">×</button>
-    </span>` : ""}
-  </article>`;
+  </article>`, "delete-chapter-item", chapter.id, `Delete Chapter ${index + 1}`, "chapter-swipe-row");
 }
 
 function renderChapter(subject, chapter) {
   const chapterLabel = `Chapter ${subject.chapters.indexOf(chapter) + 1}`;
   elements.content.innerHTML = `
-    <div class="breadcrumb"><button type="button" data-action="back-subject">${escapeHtml(subject.name)}</button><span>›</span><span>${chapterLabel}</span></div>
+    <div class="breadcrumb"><button type="button" data-action="back-subject"><span data-user-content>${escapeHtml(subject.name)}</span></button><span>›</span><span>${chapterLabel}</span></div>
     <div class="page-topline">
       <div><h1>${chapterLabel}</h1></div>
       <div class="page-actions">
         ${editModeButton()}
-        ${isEditMode ? `<button class="icon-button" type="button" data-action="delete-chapter" aria-label="Delete ${chapterLabel}">×</button>` : ""}
       </div>
     </div>
     <div class="section-heading"><h2>Parts</h2>${isEditMode ? `<button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>` : ""}</div>
-    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => `
+    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => swipeItem(`
       <section class="part-card">
         <div class="part-heading"><h3>Part ${index + 1}</h3>${isEditMode ? `<div class="part-actions">
           <button class="button button-quiet" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}">＋ Add topic</button>
           <button class="button button-outline" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}">✎ Draw</button>
-          <button class="icon-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" aria-label="Delete part ${index + 1}">×</button>
         </div>` : ""}
         </div>
         <div class="part-topics">${part.topics.map(topic => topicCard(topic, "part", part.id)).join("")}</div>
-      </section>`).join("")}</div>` : `<section class="empty-state parts-empty">
+      </section>`, "delete-part", part.id, `Delete part ${index + 1}`, "part-swipe-row", chapter.id)).join("")}</div>` : `<section class="empty-state parts-empty">
         <div class="empty-illustration" aria-hidden="true">▤</div>
         <h2>Add a part</h2>
       </section>`}`;
 }
 
 function formatDueDate(dueAt) {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(languagePreference === "badini" ? "ku-Arab-IQ" : undefined, {
     month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
   }).format(new Date(dueAt));
 }
 
 function homeworkCard(item) {
   const overdue = !item.completed && Date.parse(item.dueAt) < Date.now();
-  return `<article class="homework-card${item.completed ? " completed" : ""}">
+  return swipeItem(`<article class="homework-card${item.completed ? " completed" : ""}">
     <button class="homework-check${item.completed ? " checked" : ""}" type="button" data-action="toggle-homework" data-id="${escapeHtml(item.id)}" aria-label="${item.completed ? "Reopen" : "Complete"} ${escapeHtml(item.title)}">${item.completed ? "✓" : ""}</button>
     <div class="homework-details">
-      <h2>${escapeHtml(item.title)}</h2>
-      <span class="homework-subject">${escapeHtml(item.subject)}</span>
+      <h2 data-user-content>${escapeHtml(item.title)}</h2>
+      <span class="homework-subject" data-user-content>${escapeHtml(item.subject)}</span>
       <time class="homework-due${overdue ? " overdue" : ""}" datetime="${escapeHtml(item.dueAt)}">${overdue ? "Overdue · " : ""}${formatDueDate(item.dueAt)}</time>
     </div>
     ${isEditMode ? `<div class="homework-actions">
       <button class="icon-button" type="button" data-action="edit-homework" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.title)}">✎</button>
-      <button class="icon-button" type="button" data-action="delete-homework" data-id="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.title)}">×</button>
     </div>` : ""}
-  </article>`;
+  </article>`, "delete-homework", item.id, `Delete ${item.title}`, "homework-swipe-row");
 }
 
 function renderHomework() {
@@ -445,24 +825,33 @@ function renderProgress() {
       </section>`;
     return;
   }
-  const total = subject.chapters.length;
-  const completed = subject.chapters.filter(chapter => chapter.completed).length;
+  const total = subject.chapters.reduce((count, chapter) => count + 1 + chapter.parts.length, 0);
+  const completed = subject.chapters.reduce((count, chapter) =>
+    count + Number(chapter.completed) + chapter.parts.filter(part => part.completed).length, 0);
   const percent = total ? Math.round(completed / total * 100) : 0;
+  const progressRows = subject.chapters.map((chapter, chapterIndex) => {
+    const chapterRow = swipeItem(`
+      <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
+        <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span>Chapter ${chapterIndex + 1}</span>
+      </button>`, "delete-chapter-item", chapter.id, `Delete Chapter ${chapterIndex + 1}`, "progress-swipe-row");
+    const partRows = chapter.parts.map((part, partIndex) => swipeItem(`
+      <button class="progress-part${part.completed ? " complete" : ""}" type="button" data-action="toggle-part-complete" data-id="${escapeHtml(part.id)}" data-chapter-id="${escapeHtml(chapter.id)}" aria-pressed="${part.completed}">
+        <span class="progress-check">${part.completed ? "✓" : ""}</span><span>Part ${partIndex + 1}</span>
+      </button>`, "delete-part", part.id, `Delete part ${partIndex + 1}`, "progress-part-swipe-row", chapter.id)).join("");
+    return `<section class="progress-branch">${chapterRow}${partRows ? `<div class="progress-parts">${partRows}</div>` : ""}</section>`;
+  }).join("");
   elements.content.innerHTML = `
     <div class="page-topline"><h1>Progress</h1><div class="page-actions">
-      <span class="progress-subject">${escapeHtml(subject.name)}</span>${editModeButton()}
+      <span class="progress-subject" data-user-content>${escapeHtml(subject.name)}</span>${editModeButton()}
       ${isEditMode ? `<button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
     </div></div>
     <section class="progress-summary">
-      <div class="progress-summary-label"><strong>${percent}%</strong><span>${completed} of ${total} chapters</span></div>
+      <div class="progress-summary-label"><strong>${percent}%</strong><span>${completed} of ${total} study items</span></div>
       <div class="progress-track" role="progressbar" aria-label="Study progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
         <span style="width:${percent}%"></span>
       </div>
     </section>
-    ${total ? `<div class="progress-chapters">${subject.chapters.map((chapter, index) => `
-      <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
-        <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span>Chapter ${index + 1}</span>
-      </button>`).join("")}</div>` : `<section class="empty-state">
+    ${total ? `<div class="progress-chapters">${progressRows}</div>` : `<section class="empty-state">
         <h2>Add a chapter</h2>
       </section>`}`;
 }
@@ -470,6 +859,16 @@ function renderProgress() {
 function renderSettings() {
   elements.content.innerHTML = `
     <div class="page-topline"><h1>Settings</h1></div>
+    <section class="settings-card">
+      <h2>Language</h2>
+      <div class="settings-row">
+        <span>Language</span>
+        <div class="theme-options" role="group" aria-label="Language">
+          <button class="theme-choice${languagePreference === "english" ? " active" : ""}" type="button" data-action="set-language" data-language="english" aria-pressed="${languagePreference === "english"}">English</button>
+          <button class="theme-choice${languagePreference === "badini" ? " active" : ""}" type="button" data-action="set-language" data-language="badini" aria-pressed="${languagePreference === "badini"}">Kurdish Badini</button>
+        </div>
+      </div>
+    </section>
     <section class="settings-card">
       <h2>Appearance</h2>
       <div class="settings-row">
@@ -487,6 +886,10 @@ function renderSettings() {
         <button class="button button-outline" type="button" data-action="export-data">Download backup</button>
         <button class="button button-outline" type="button" data-action="import-data">Restore backup</button>
       </div>
+    </section>
+    <section class="settings-card">
+      <h2>Help</h2>
+      <button class="button button-outline" type="button" data-action="open-guide">Open quick guide</button>
     </section>`;
 }
 
@@ -499,13 +902,13 @@ function topicCard(topic, location, partId = "") {
   const visuals = [topic.image, topic.drawing].filter(Boolean).map((visual, index) =>
     `<img class="topic-visual" src="${escapeHtml(visual)}" alt="${index ? "Hand-drawn formula or diagram" : "Formula picture"}">`).join("");
   return `<article class="topic-card">
-    <div class="topic-card-header"><div class="topic-title-wrap"><span class="topic-type${topic.kind === "formula" ? " formula" : ""}">${kindLabel}</span><h3 class="topic-title">${escapeHtml(topic.title)}</h3></div>
+    <div class="topic-card-header"><div class="topic-title-wrap"><span class="topic-type${topic.kind === "formula" ? " formula" : ""}">${kindLabel}</span><h3 class="topic-title" data-user-content>${escapeHtml(topic.title)}</h3></div>
       ${isEditMode ? `<div class="part-actions">
         <button class="icon-button" type="button" data-action="edit-topic" data-id="${escapeHtml(topic.id)}" data-location="${location}" data-part-id="${escapeHtml(partId)}" aria-label="Edit ${escapeHtml(topic.title)}">✎</button>
         <button class="icon-button" type="button" data-action="delete-topic" data-id="${escapeHtml(topic.id)}" data-location="${location}" data-part-id="${escapeHtml(partId)}" aria-label="Delete ${escapeHtml(topic.title)}">×</button>
       </div>` : ""}
     </div>
-    <div class="topic-content${topic.kind === "formula" ? " formula-content" : ""}">${escapeHtml(topic.content)}</div>
+    <div class="topic-content${topic.kind === "formula" ? " formula-content" : ""}" data-user-content>${escapeHtml(topic.content)}</div>
     ${visuals ? `<div class="topic-visuals">${visuals}</div>` : ""}
   </article>`;
 }
@@ -517,6 +920,7 @@ function showEditor({ title, eyebrow = "ADD TO YOUR STUDY NEST", fields, submit,
   elements.dialogFields.innerHTML = fields;
   editorSubmit = submit;
   elements.dialog.showModal();
+  applyLanguage();
   if (focusFirst) elements.dialog.querySelector("input, textarea, select")?.focus();
 }
 
@@ -558,7 +962,7 @@ function addChapter(subject) {
 }
 
 function addPart(chapter) {
-  chapter.parts.push({ id: makeId(), name: "", topics: [] });
+  chapter.parts.push({ id: makeId(), name: "", topics: [], completed: false });
   saveData();
 }
 
@@ -787,6 +1191,7 @@ function prepareUploadedImage(file) {
 function showToast(message) {
   elements.toast.textContent = message;
   elements.toast.classList.add("visible");
+  applyLanguage();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => elements.toast.classList.remove("visible"), 2600);
 }
@@ -819,7 +1224,7 @@ function scheduleHomeworkReminders() {
 async function displayHomeworkReminder(item) {
   try {
     const options = {
-      body: `${item.subject} · Due now`,
+      body: `${item.subject} · ${localizedValue("Due now")}`,
       icon: "./icon.png",
       tag: `homework-${item.id}`
     };
@@ -836,7 +1241,7 @@ async function displayHomeworkReminder(item) {
 }
 
 function confirmDelete(message) {
-  return window.confirm(message);
+  return window.confirm(languagePreference === "badini" ? localizedValue(message) : message);
 }
 
 function handleAction(button) {
@@ -848,30 +1253,32 @@ function handleAction(button) {
     render();
   }
   if (action === "close-subject-drawer") closeSubjectDrawer();
+  if (action === "select-subject") selectSubject(button.dataset.id);
   if (action === "add-subject") openSubjectEditor();
   if (action === "edit-subject" && subject) openSubjectEditor(subject);
-  if (action === "delete-subject" && subject && confirmDelete(`Delete "${subject.name}" and everything inside it? This cannot be undone.`)) {
-    data.subjects = data.subjects.filter(item => item.id !== subject.id);
-    activeSubjectId = data.subjects[0]?.id ?? null;
-    activeChapterId = null;
-    saveData();
+  if (action === "delete-subject-item" || action === "delete-subject") {
+    const selected = data.subjects.find(item => item.id === button.dataset.id) || subject;
+    if (selected && confirmDelete(`Delete "${selected.name}" and everything inside it? This cannot be undone.`)) {
+      data.subjects = data.subjects.filter(item => item.id !== selected.id);
+      if (activeSubjectId === selected.id) {
+        activeSubjectId = data.subjects[0]?.id ?? null;
+        activeChapterId = null;
+      }
+      saveData();
+    }
   }
   if (action === "add-chapter" && subject) addChapter(subject);
-  if (action === "delete-chapter-item" && subject) {
-    const selected = subject.chapters.find(item => item.id === button.dataset.id);
+  if ((action === "delete-chapter-item" || action === "delete-chapter") && subject) {
+    const selected = subject.chapters.find(item => item.id === button.dataset.id) || chapter;
     const number = subject.chapters.indexOf(selected) + 1;
     if (selected && confirmDelete(`Delete Chapter ${number} and all its parts and topics? This cannot be undone.`)) {
       subject.chapters = subject.chapters.filter(item => item.id !== selected.id);
+      if (activeChapterId === selected.id) activeChapterId = null;
       saveData();
     }
   }
   if (action === "open-chapter" && subject) { activeChapterId = button.dataset.id; render(); }
   if (action === "back-subject") { activeChapterId = null; render(); }
-  if (action === "delete-chapter" && subject && chapter && confirmDelete(`Delete Chapter ${subject.chapters.indexOf(chapter) + 1} and all its parts and topics? This cannot be undone.`)) {
-    subject.chapters = subject.chapters.filter(item => item.id !== chapter.id);
-    activeChapterId = null;
-    saveData();
-  }
   if (action === "toggle-chapter-complete" && subject) {
     const selected = subject.chapters.find(item => item.id === button.dataset.id);
     if (selected) {
@@ -880,11 +1287,20 @@ function handleAction(button) {
     }
   }
   if (action === "add-part" && chapter) addPart(chapter);
-  if (action === "delete-part" && chapter) {
-    const part = chapter.parts.find(item => item.id === button.dataset.id);
-    const number = chapter.parts.indexOf(part) + 1;
-    if (part && confirmDelete(`Delete Part ${number} and all its topics? This cannot be undone.`)) {
-      chapter.parts = chapter.parts.filter(item => item.id !== part.id);
+  if (action === "toggle-part-complete" && subject) {
+    const parent = subject.chapters.find(item => item.id === button.dataset.chapterId);
+    const selected = parent?.parts.find(item => item.id === button.dataset.id);
+    if (selected) {
+      selected.completed = !selected.completed;
+      saveData();
+    }
+  }
+  if (action === "delete-part" && subject) {
+    const parent = subject.chapters.find(item => item.id === button.dataset.chapterId) || chapter;
+    const part = parent?.parts.find(item => item.id === button.dataset.id);
+    const number = parent?.parts.indexOf(part) + 1;
+    if (part && parent && confirmDelete(`Delete Part ${number} and all its topics? This cannot be undone.`)) {
+      parent.parts = parent.parts.filter(item => item.id !== part.id);
       saveData();
     }
   }
@@ -928,8 +1344,11 @@ function handleAction(button) {
     }
   }
   if (action === "set-theme") setThemePreference(button.dataset.theme);
+  if (action === "set-language") setLanguagePreference(button.dataset.language);
   if (action === "export-data") downloadBackup();
   if (action === "import-data") elements.importFile.click();
+  if (action === "open-guide") openQuickGuide();
+  if (action === "close-guide") elements.quickGuideDialog.close();
 }
 
 document.querySelector("#add-subject").addEventListener("click", () => openSubjectEditor());
@@ -942,17 +1361,61 @@ elements.subjectMenuToggle.addEventListener("click", () => {
   else closeSubjectDrawer();
 });
 document.querySelector("#close-subject-menu").addEventListener("click", closeSubjectDrawer);
-document.querySelector(".subject-drawer-backdrop").addEventListener("click", closeSubjectDrawer);
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !elements.subjectDrawer.hidden) closeSubjectDrawer();
 });
 document.querySelectorAll("[data-section-target]").forEach(button => {
   button.addEventListener("click", () => selectSection(button.dataset.sectionTarget));
 });
-elements.content.addEventListener("click", event => {
+document.body.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (button) handleAction(button);
 });
+let swipeStart = null;
+document.body.addEventListener("pointerdown", event => {
+  const row = event.target.closest(".swipe-row[data-swipe-enabled='true']");
+  if (event.target.closest(".swipe-delete-button")) {
+    const openRow = event.target.closest(".swipe-row");
+    if (openRow) delete openRow.dataset.suppressClick;
+    return;
+  }
+  if (!row || event.button !== 0) return;
+  document.querySelectorAll(".swipe-row.delete-revealed").forEach(openRow => {
+    if (openRow !== row) {
+      openRow.classList.remove("delete-revealed");
+      delete openRow.dataset.swipeDirection;
+    }
+  });
+  swipeStart = { row, x: event.clientX, y: event.clientY };
+});
+document.body.addEventListener("pointerup", event => {
+  if (!swipeStart) return;
+  const { row, x, y } = swipeStart;
+  swipeStart = null;
+  const distanceX = event.clientX - x;
+  const distanceY = event.clientY - y;
+  if (Math.abs(distanceX) > 56 && Math.abs(distanceX) > Math.abs(distanceY) * 1.4) {
+    row.classList.add("delete-revealed");
+    row.dataset.swipeDirection = distanceX < 0 ? "left" : "right";
+    row.dataset.suppressClick = "true";
+    window.setTimeout(() => { delete row.dataset.suppressClick; }, 250);
+  }
+});
+document.body.addEventListener("pointercancel", () => { swipeStart = null; });
+document.body.addEventListener("click", event => {
+  const row = event.target.closest(".swipe-row");
+  if (!row) return;
+  if (row.dataset.suppressClick) {
+    delete row.dataset.suppressClick;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  if (row.classList.contains("delete-revealed") && !event.target.closest(".swipe-delete-button")) {
+    row.classList.remove("delete-revealed");
+    delete row.dataset.swipeDirection;
+  }
+}, true);
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
   if (!elements.form.reportValidity()) return;
@@ -969,6 +1432,10 @@ elements.dialog.querySelectorAll(".close-button, .cancel-button").forEach(button
 elements.dialog.addEventListener("click", event => {
   if (event.target === elements.dialog) elements.dialog.close();
 });
+elements.quickGuideDialog.addEventListener("close", markQuickGuideSeen);
+elements.quickGuideDialog.addEventListener("click", event => {
+  if (event.target === elements.quickGuideDialog) elements.quickGuideDialog.close();
+});
 function downloadBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -984,17 +1451,22 @@ elements.importFile.addEventListener("change", async () => {
   if (!file) return;
   try {
     const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
-    const restored = [parsed, parsed?.data, parsed?.backup, parsed?.studyNest].find(isValidData);
-    if (!restored) throw new Error("No Study Nest data found. Choose a Study Nest backup JSON file.");
+    const restored = normalizeBackup(parsed);
+    if (!restored) throw new Error("That backup format isn't recognized. Choose a Study Nest JSON backup with a subjects list.");
     if (confirmDelete("Replace all saved study and homework data with this backup?")) {
       const previousData = data;
       const previousSubjectId = activeSubjectId;
       const previousChapterId = activeChapterId;
-      data = restored;
+      data = restored.data;
       normalizeData(data);
       activeSubjectId = data.subjects[0]?.id ?? null;
       activeChapterId = null;
-      if (saveData()) showToast("Backup restored.");
+      if (saveData()) {
+        const warnings = [];
+        if (restored.warnings.removedMedia) warnings.push("Some unsupported pictures were skipped.");
+        if (restored.warnings.skippedHomework) warnings.push("Some homework without a readable due date was skipped.");
+        showToast(warnings.length ? `Backup restored. ${warnings.join(" ")}` : "Backup restored.");
+      }
       else {
         data = previousData;
         activeSubjectId = previousSubjectId;
@@ -1013,6 +1485,7 @@ elements.importFile.addEventListener("change", async () => {
 if (dataNeedsMigration) saveData();
 else render();
 if (startupWarning) showToast(startupWarning);
+if (shouldShowQuickGuide()) openQuickGuide();
 
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 systemTheme.addEventListener?.("change", event => {

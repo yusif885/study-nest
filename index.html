@@ -12,8 +12,13 @@
       document.documentElement.dataset.theme = savedTheme === "light" || savedTheme === "dark"
         ? savedTheme
         : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const savedLanguage = localStorage.getItem("study-nest-language");
+      document.documentElement.lang = savedLanguage === "badini" ? "ku-Arab" : "en";
+      document.documentElement.dir = savedLanguage === "badini" ? "rtl" : "ltr";
     } catch {
       document.documentElement.dataset.theme = "light";
+      document.documentElement.lang = "en";
+      document.documentElement.dir = "ltr";
     }
   </script>
   <link rel="manifest" href="manifest.webmanifest">
@@ -78,6 +83,30 @@
         <button id="save-button" class="button button-primary" type="submit">Save</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="quick-guide-dialog" class="editor-dialog quick-guide-dialog" aria-labelledby="quick-guide-title">
+    <div class="quick-guide">
+      <div class="quick-guide-badge" aria-hidden="true">▤</div>
+      <div class="eyebrow">QUICK GUIDE</div>
+      <h2 id="quick-guide-title">Welcome to Study Nest</h2>
+      <p class="quick-guide-intro">Three quick tips to get started.</p>
+      <div class="quick-guide-steps">
+        <section class="quick-guide-step">
+          <span aria-hidden="true">1</span>
+          <div><h3>Your study path</h3><p>Add subjects, then chapters, parts, and topics.</p></div>
+        </section>
+        <section class="quick-guide-step">
+          <span aria-hidden="true">2</span>
+          <div><h3>Edit and draw</h3><p>Tap Edit to add content. Draw formulas with your finger.</p></div>
+        </section>
+        <section class="quick-guide-step">
+          <span aria-hidden="true">3</span>
+          <div><h3>Keep track</h3><p>Mark chapters and parts complete in Progress. Add homework with due dates.</p></div>
+        </section>
+      </div>
+      <button class="button button-primary quick-guide-done" type="button" data-action="close-guide">Start studying</button>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

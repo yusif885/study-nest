@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7fb">
+  <meta name="description" content="A calm, simple place to organize your subjects, chapters, topics, notes and formulas.">
+  <title>Study Nest</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("study-nest-theme");
+      document.documentElement.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Study Nest home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>study nest</span>
+      </a>
+      <div class="sidebar-label">YOUR SUBJECTS</div>
+      <nav id="subject-list" class="subject-list" aria-label="Subjects"></nav>
+      <button id="add-subject" class="add-subject-button" type="button"><span>＋</span> Add a subject</button>
+      <div class="sidebar-bottom">
+        <button id="desktop-theme-toggle" class="text-button theme-toggle" type="button" aria-label="Switch to dark mode">☾ Dark mode</button>
+        <button id="export-data" class="text-button" type="button">Download a backup</button>
+        <label class="text-button import-label" for="import-file">Restore a backup</label>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="mobile-header">
+        <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">✦</span><span>study nest</span></a>
+        <div class="mobile-header-actions">
+          <button id="mobile-theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Switch to dark mode">☾</button>
+          <button id="mobile-export-data" class="icon-button" type="button" aria-label="Download a backup">↓</button>
+          <button id="mobile-import-data" class="icon-button" type="button" aria-label="Restore a backup">↑</button>
+          <button id="mobile-add-subject" class="icon-button" type="button" aria-label="Add a subject">＋</button>
+        </div>
+      </header>
+      <div id="mobile-subjects" class="mobile-subjects" aria-label="Your subjects"></div>
+      <div id="content" class="content"></div>
+      <footer class="app-note">Your study data stays on this device. Download a backup before changing phones.</footer>
+    </main>
+  </div>
+
+  <dialog id="editor-dialog" class="editor-dialog">
+    <form id="editor-form" method="dialog">
+      <div class="dialog-top">
+        <div>
+          <div id="dialog-eyebrow" class="eyebrow">ADD TO YOUR STUDY NEST</div>
+          <h2 id="dialog-title">Add a subject</h2>
+        </div>
+        <button class="icon-button close-button" type="button" aria-label="Close dialog">×</button>
+      </div>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <div class="dialog-actions">
+        <button class="button button-quiet cancel-button" type="button">Cancel</button>
+        <button id="save-button" class="button button-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

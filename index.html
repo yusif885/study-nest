@@ -31,7 +31,6 @@
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Study Nest home">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 8c4.2-1.5 7.9-.9 11 1.7v15c-3.1-2.6-6.8-3.2-11-1.7zM27 8c-4.2-1.5-7.9-.9-11 1.7v15c3.1-2.6 6.8-3.2 11-1.7z"/></svg></span>
-        <span>study nest</span>
       </a>
       <div id="study-sidebar-section" class="sidebar-study-section">
         <div class="sidebar-label">SUBJECTS</div>
@@ -42,10 +41,13 @@
 
     <main class="main-content">
       <header class="mobile-header">
+        <div class="mobile-header-start">
+          <button id="chapter-back" class="icon-button chapter-back-button" type="button" data-action="back-subject" aria-label="Back" hidden>←</button>
+          <a class="brand" href="#" aria-label="Study Nest home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 8c4.2-1.5 7.9-.9 11 1.7v15c-3.1-2.6-6.8-3.2-11-1.7zM27 8c-4.2-1.5-7.9-.9-11 1.7v15c3.1-2.6 6.8-3.2 11-1.7z"/></svg></span></a>
+        </div>
         <button id="subject-menu-toggle" class="icon-button subject-menu-toggle" type="button" aria-label="Open subject switcher" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 8c4.2-1.5 7.9-.9 11 1.7v15c-3.1-2.6-6.8-3.2-11-1.7zM27 8c-4.2-1.5-7.9-.9-11 1.7v15c3.1-2.6 6.8-3.2 11-1.7z"/></svg></span><span>study nest</span></a>
       </header>
       <div id="content" class="content"></div>
     </main>

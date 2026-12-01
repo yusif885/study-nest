@@ -2,7 +2,7 @@
 
 A small, installable study and homework organizer. Study materials follow **Subject → Chapter → Part → Topic**. Notes, formulas, and touch-drawn sketches are available inside topics. Use Edit mode to add, change, or remove content; normal reading stays uncluttered. Subject colors can be chosen freely.
 
-The interface is available in English and Kurdish Badini (Arabic script), selectable in Settings. Progress counts chapters and their parts, each of which can be marked complete manually. In Edit mode, swipe a subject, chapter, part, or homework item to reveal its delete button. Settings also includes appearance and backup controls. All study and homework data stays on this device.
+The interface is available in English and Kurdish Badini (Arabic script), selectable in Settings. Progress counts chapters and their parts, each of which can be marked complete manually. In Edit mode, use the delete buttons beside subjects, chapters, parts, and homework. Settings groups language and appearance under Preferences, with backup and help under Data and help. All study and homework data stays on this device.
 
 New users see a short quick guide on their first visit. Open it again any time from **Settings → Help**.
 

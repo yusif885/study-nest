@@ -54,6 +54,8 @@ const BADINI_TRANSLATIONS = {
   "To do": "ماوە بۆ کرن",
   "study items": "تشتێن خوێندنێ",
   "Appearance": "دیمەن",
+  "Preferences": "هەلبژاردە",
+  "Data and help": "داتا و یارمەتی",
   "Theme": "ڕەنگ",
   "Light": "روون",
   "Dark": "تاریک",
@@ -61,6 +63,7 @@ const BADINI_TRANSLATIONS = {
   "Backup": "پاشەکەفت",
   "Help": "یارمەتی",
   "Quick guide": "ڕێنماییا کورت",
+  "Back": "ڤەگەڕان",
   "Open quick guide": "ڕێنماییا کورت ڤەکە",
   "QUICK GUIDE": "ڕێنماییا کورت",
   "Welcome to Study Nest": "ب خێر هاتی بۆ Study Nest",
@@ -132,6 +135,7 @@ const elements = {
   mobileSubjects: document.querySelector("#mobile-subjects"),
   subjectDrawer: document.querySelector("#subject-drawer"),
   subjectMenuToggle: document.querySelector("#subject-menu-toggle"),
+  chapterBack: document.querySelector("#chapter-back"),
   mobileAddSubject: document.querySelector("#mobile-add-subject"),
   addSubject: document.querySelector("#add-subject"),
   sidebarStudySection: document.querySelector("#study-sidebar-section"),
@@ -633,6 +637,7 @@ function render() {
   const showsSubjects = activeSection === "study" || activeSection === "progress";
   elements.sidebarStudySection.hidden = !showsSubjects;
   elements.subjectMenuToggle.hidden = !showsSubjects;
+  elements.chapterBack.hidden = activeSection !== "study" || !activeChapter();
   elements.addSubject.hidden = !isEditMode;
   elements.mobileAddSubject.hidden = !isEditMode;
   if (!showsSubjects) closeSubjectDrawer();
@@ -671,12 +676,11 @@ function renderSubjects() {
     const color = COLORS.find(option => option.id === subject.color) || COLORS[index % COLORS.length];
     const dot = isHexColor(subject.color) ? subject.color : color.dot;
     const active = subject.id === activeSubjectId;
-    const subjectContent = className => `<button class="${className}${active ? " active" : ""}" type="button" data-action="select-subject" data-id="${escapeHtml(subject.id)}">
+    const subjectContent = className => `<div class="subject-list-row"><button class="${className}${active ? " active" : ""}" type="button" data-action="select-subject" data-id="${escapeHtml(subject.id)}">
       <span class="subject-dot" style="--dot:${dot}"></span><span data-user-content>${escapeHtml(subject.name)}</span>
-    </button>`;
-    const swipe = (className, rowClass) => swipeItem(subjectContent(className), "delete-subject-item", subject.id, `Delete ${subject.name}`, rowClass);
-    elements.subjectList.insertAdjacentHTML("beforeend", swipe("subject-item", "subject-swipe-row"));
-    elements.mobileSubjects.insertAdjacentHTML("beforeend", swipe("mobile-subject", "subject-swipe-row"));
+    </button>${isEditMode ? `<button class="icon-button delete-item-button" type="button" data-action="delete-subject-item" data-id="${escapeHtml(subject.id)}" aria-label="Delete subject">×</button>` : ""}</div>`;
+    elements.subjectList.insertAdjacentHTML("beforeend", subjectContent("subject-item"));
+    elements.mobileSubjects.insertAdjacentHTML("beforeend", subjectContent("mobile-subject"));
   });
 }
 
@@ -696,16 +700,6 @@ function openSubjectDrawer() {
 function closeSubjectDrawer() {
   elements.subjectDrawer.hidden = true;
   elements.subjectMenuToggle.setAttribute("aria-expanded", "false");
-}
-
-function swipeItem(content, action, id, label, extraClass = "", parentId = null) {
-  const parentAttribute = parentId ? ` data-chapter-id="${escapeHtml(parentId)}"` : "";
-  const deleteAction = isEditMode ? `<div class="swipe-delete-tray">
-    <button class="swipe-delete-button" type="button" data-action="${action}" data-id="${escapeHtml(id)}"${parentAttribute} aria-label="${escapeHtml(label)}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
-    </button>
-  </div>` : "";
-  return `<div class="swipe-row ${extraClass}" data-swipe-enabled="${isEditMode}">${deleteAction}<div class="swipe-surface">${content}</div></div>`;
 }
 
 function renderWelcome() {
@@ -742,13 +736,14 @@ function renderSubject(subject) {
 function chapterCard(chapter, index) {
   const topicCount = chapter.parts.reduce((sum, part) => sum + part.topics.length, 0);
   const parts = chapter.parts.length;
-  return swipeItem(`<article class="chapter-card">
+  return `<article class="chapter-card">
     <button class="chapter-open" type="button" data-action="open-chapter" data-id="${escapeHtml(chapter.id)}">
       <span class="chapter-number">${index + 1}</span>
       <span class="chapter-title">Chapter</span>
       <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
     </button>
-  </article>`, "delete-chapter-item", chapter.id, `Delete Chapter ${index + 1}`, "chapter-swipe-row");
+    ${isEditMode ? `<button class="icon-button delete-item-button chapter-delete-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete chapter">×</button>` : ""}
+  </article>`;
 }
 
 function renderChapter(subject, chapter) {
@@ -762,15 +757,16 @@ function renderChapter(subject, chapter) {
       </div>
     </div>
     <div class="section-heading"><h2>Parts</h2>${isEditMode ? `<button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>` : ""}</div>
-    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => swipeItem(`
+    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => `
       <section class="part-card">
         <div class="part-heading"><h3>Part ${index + 1}</h3>${isEditMode ? `<div class="part-actions">
           <button class="button button-quiet" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}">＋ Add topic</button>
           <button class="button button-outline" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}">✎ Draw</button>
+          <button class="icon-button delete-item-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" data-chapter-id="${escapeHtml(chapter.id)}" aria-label="Delete part">×</button>
         </div>` : ""}
         </div>
         <div class="part-topics">${part.topics.map(topic => topicCard(topic, "part", part.id)).join("")}</div>
-      </section>`, "delete-part", part.id, `Delete part ${index + 1}`, "part-swipe-row", chapter.id)).join("")}</div>` : `<section class="empty-state parts-empty">
+      </section>`).join("")}</div>` : `<section class="empty-state parts-empty">
         <div class="empty-illustration" aria-hidden="true">▤</div>
         <h2>Add a part</h2>
       </section>`}`;
@@ -784,7 +780,7 @@ function formatDueDate(dueAt) {
 
 function homeworkCard(item) {
   const overdue = !item.completed && Date.parse(item.dueAt) < Date.now();
-  return swipeItem(`<article class="homework-card${item.completed ? " completed" : ""}">
+  return `<article class="homework-card${item.completed ? " completed" : ""}">
     <button class="homework-check${item.completed ? " checked" : ""}" type="button" data-action="toggle-homework" data-id="${escapeHtml(item.id)}" aria-label="${item.completed ? "Reopen" : "Complete"} ${escapeHtml(item.title)}">${item.completed ? "✓" : ""}</button>
     <div class="homework-details">
       <h2 data-user-content>${escapeHtml(item.title)}</h2>
@@ -793,8 +789,9 @@ function homeworkCard(item) {
     </div>
     ${isEditMode ? `<div class="homework-actions">
       <button class="icon-button" type="button" data-action="edit-homework" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.title)}">✎</button>
+      <button class="icon-button delete-item-button" type="button" data-action="delete-homework" data-id="${escapeHtml(item.id)}" aria-label="Delete homework">×</button>
     </div>` : ""}
-  </article>`, "delete-homework", item.id, `Delete ${item.title}`, "homework-swipe-row");
+  </article>`;
 }
 
 function renderHomework() {
@@ -830,14 +827,14 @@ function renderProgress() {
     count + Number(chapter.completed) + chapter.parts.filter(part => part.completed).length, 0);
   const percent = total ? Math.round(completed / total * 100) : 0;
   const progressRows = subject.chapters.map((chapter, chapterIndex) => {
-    const chapterRow = swipeItem(`
+    const chapterRow = `
       <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
         <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span>Chapter ${chapterIndex + 1}</span>
-      </button>`, "delete-chapter-item", chapter.id, `Delete Chapter ${chapterIndex + 1}`, "progress-swipe-row");
-    const partRows = chapter.parts.map((part, partIndex) => swipeItem(`
+      </button>`;
+    const partRows = chapter.parts.map((part, partIndex) => `
       <button class="progress-part${part.completed ? " complete" : ""}" type="button" data-action="toggle-part-complete" data-id="${escapeHtml(part.id)}" data-chapter-id="${escapeHtml(chapter.id)}" aria-pressed="${part.completed}">
         <span class="progress-check">${part.completed ? "✓" : ""}</span><span>Part ${partIndex + 1}</span>
-      </button>`, "delete-part", part.id, `Delete part ${partIndex + 1}`, "progress-part-swipe-row", chapter.id)).join("");
+      </button>`).join("");
     return `<section class="progress-branch">${chapterRow}${partRows ? `<div class="progress-parts">${partRows}</div>` : ""}</section>`;
   }).join("");
   elements.content.innerHTML = `
@@ -859,38 +856,43 @@ function renderProgress() {
 function renderSettings() {
   elements.content.innerHTML = `
     <div class="page-topline"><h1>Settings</h1></div>
-    <section class="settings-card">
-      <h2>Language</h2>
-      <div class="settings-row">
+    <section class="settings-group">
+      <h2 class="settings-group-title">Preferences</h2>
+      <div class="settings-card settings-preferences">
+        <div class="settings-row">
         <span>Language</span>
         <div class="theme-options" role="group" aria-label="Language">
           <button class="theme-choice${languagePreference === "english" ? " active" : ""}" type="button" data-action="set-language" data-language="english" aria-pressed="${languagePreference === "english"}">English</button>
           <button class="theme-choice${languagePreference === "badini" ? " active" : ""}" type="button" data-action="set-language" data-language="badini" aria-pressed="${languagePreference === "badini"}">Kurdish Badini</button>
         </div>
-      </div>
-    </section>
-    <section class="settings-card">
-      <h2>Appearance</h2>
-      <div class="settings-row">
+        </div>
+        <div class="settings-row">
         <span>Theme</span>
         <div class="theme-options" role="group" aria-label="Theme">
           <button class="theme-choice${themePreference === "light" ? " active" : ""}" type="button" data-action="set-theme" data-theme="light" aria-pressed="${themePreference === "light"}">Light</button>
           <button class="theme-choice${themePreference === "dark" ? " active" : ""}" type="button" data-action="set-theme" data-theme="dark" aria-pressed="${themePreference === "dark"}">Dark</button>
           <button class="theme-choice${themePreference === "system" ? " active" : ""}" type="button" data-action="set-theme" data-theme="system" aria-pressed="${themePreference === "system"}">Auto</button>
         </div>
+        </div>
       </div>
     </section>
-    <section class="settings-card">
-      <h2>Backup</h2>
-      <div class="settings-actions">
-        <button class="button button-outline" type="button" data-action="export-data">Download backup</button>
-        <button class="button button-outline" type="button" data-action="import-data">Restore backup</button>
+    <section class="settings-group">
+      <h2 class="settings-group-title">Data and help</h2>
+      <div class="settings-card settings-tools">
+        <div class="settings-tool-section">
+          <h3>Backup</h3>
+          <div class="settings-actions">
+            <button class="button button-outline" type="button" data-action="export-data">Download backup</button>
+            <button class="button button-outline" type="button" data-action="import-data">Restore backup</button>
+          </div>
+        </div>
+        <div class="settings-tool-section">
+          <h3>Help</h3>
+          <button class="button button-outline" type="button" data-action="open-guide">Open quick guide</button>
+        </div>
       </div>
     </section>
-    <section class="settings-card">
-      <h2>Help</h2>
-      <button class="button button-outline" type="button" data-action="open-guide">Open quick guide</button>
-    </section>`;
+    `;
 }
 
 function editModeButton() {
@@ -1371,51 +1373,6 @@ document.body.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (button) handleAction(button);
 });
-let swipeStart = null;
-document.body.addEventListener("pointerdown", event => {
-  const row = event.target.closest(".swipe-row[data-swipe-enabled='true']");
-  if (event.target.closest(".swipe-delete-button")) {
-    const openRow = event.target.closest(".swipe-row");
-    if (openRow) delete openRow.dataset.suppressClick;
-    return;
-  }
-  if (!row || event.button !== 0) return;
-  document.querySelectorAll(".swipe-row.delete-revealed").forEach(openRow => {
-    if (openRow !== row) {
-      openRow.classList.remove("delete-revealed");
-      delete openRow.dataset.swipeDirection;
-    }
-  });
-  swipeStart = { row, x: event.clientX, y: event.clientY };
-});
-document.body.addEventListener("pointerup", event => {
-  if (!swipeStart) return;
-  const { row, x, y } = swipeStart;
-  swipeStart = null;
-  const distanceX = event.clientX - x;
-  const distanceY = event.clientY - y;
-  if (Math.abs(distanceX) > 56 && Math.abs(distanceX) > Math.abs(distanceY) * 1.4) {
-    row.classList.add("delete-revealed");
-    row.dataset.swipeDirection = distanceX < 0 ? "left" : "right";
-    row.dataset.suppressClick = "true";
-    window.setTimeout(() => { delete row.dataset.suppressClick; }, 250);
-  }
-});
-document.body.addEventListener("pointercancel", () => { swipeStart = null; });
-document.body.addEventListener("click", event => {
-  const row = event.target.closest(".swipe-row");
-  if (!row) return;
-  if (row.dataset.suppressClick) {
-    delete row.dataset.suppressClick;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
-  if (row.classList.contains("delete-revealed") && !event.target.closest(".swipe-delete-button")) {
-    row.classList.remove("delete-revealed");
-    delete row.dataset.swipeDirection;
-  }
-}, true);
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
   if (!elements.form.reportValidity()) return;

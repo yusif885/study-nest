@@ -1,8 +1,8 @@
 # Study Nest
 
-A small, installable study and homework organizer. Study materials follow **Subject → Chapter → Part → Topic**. Notes, formulas, and touch-drawn sketches are available inside topics. Use Edit mode to add, change, or remove content; normal reading stays uncluttered. Subject colors can be chosen freely.
+A small, installable study and homework organizer. Study materials follow **Subject → Chapter → Part → Topic**. Add topics with the square-pen button; tap a part to expand or collapse its topics. Notes, formulas, and touch-drawn sketches are available inside topics. Add chapters from the Study page; press and hold an item to edit or delete it. Subject colors can be chosen freely.
 
-The interface is available in English and Kurdish Badini (Arabic script), selectable in Settings. Progress counts chapters and their parts, each of which can be marked complete manually. In Edit mode, use the delete buttons beside subjects, chapters, parts, and homework. Settings groups language and appearance under Preferences, with backup and help under Data and help. All study and homework data stays on this device.
+The interface is available in English and Kurdish Badini (Arabic script), selectable in Settings. It opens in dark mode by default and supports light and system themes. Progress weights chapters more than their parts; each can be marked complete manually. Homework has separate To do and Completed lists, and due dates are optional. Press and hold subjects, chapters, parts, topics, or homework for the available edit and delete actions. Settings groups language and appearance under Preferences, with backup, restore, and help in clear sections. Study data saves automatically on this device; a secondary recovery copy is kept when the data size allows. Download backups before clearing browser data or changing devices.
 
 New users see a short quick guide on their first visit. Open it again any time from **Settings → Help**.
 

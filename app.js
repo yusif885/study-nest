@@ -1,4 +1,6 @@
 const STORAGE_KEY = "study-nest-data-v1";
+const RECOVERY_STORAGE_KEY = "study-nest-data-recovery-v1";
+const MAX_RECOVERY_COPY_LENGTH = 500000;
 const THEME_KEY = "study-nest-theme";
 const LANGUAGE_KEY = "study-nest-language";
 const COLORS = [
@@ -11,8 +13,32 @@ const COLORS = [
 ];
 const BADINI_TRANSLATIONS = {
   "Study": "خوێندن",
+  "Choose subject": "بابەتەکێ هەلبژێرە",
+  "Start by adding a subject for your course.": "سەرەتا بابەتەکێ بۆ وانەکەت زێدە بکە.",
+  "Your study space starts here": "جهێ خوێندنا تە ل ڤێرێ دەست پێدکەت",
+  "Study data needs recovery": "داتایێن خوێندنێ پێدڤی ب ڤەگەڕاندنێ دکەن",
+  "The app couldn't read its saved data. It hasn't overwritten it. Try recovery or restore a downloaded backup.": "ئەپێ نەشیا داتایێن پاشەکەفتکری بخوینیت. ئەو داتایە نەهاتیە گوهۆڕین. هەوڵا ڤەگەڕاندنێ بدە یان پاشەکەفتەکا داگرتی ڤەگەڕێنە.",
+  "Study Nest couldn't read saved data. Your saved data has not been changed.": "Study Nest نەشیا داتایێن پاشەکەفتکری بخوینیت. داتایێن تە نەهاتییە گوهۆڕین.",
+  "Study data recovered from its backup copy.": "داتایێن خوێندنێ ژ پاشەکەفتا دووەم هاتن ڤەگەڕاندن.",
+  "Changes are saved in the recovery copy; the main copy could not be updated.": "گوهۆڕین هاتن پاشەکەفتکرن، لێ نەشیا پاشەکەفتا سەرەکی نوو بکەت.",
+  "Couldn't save changes. Keep this page open and download a backup before closing.": "نەشیا گوهۆڕینان پاشەکەفت بکەت. ڤێ پەڕێ ڤەکری بهێلە و بەرێ داخستنێ پاشەکەفتەکێ دابگرە.",
+  "Your saved data could not be loaded. Restore a backup before making changes.": "نەشیا داتایێن پاشەکەفتکری بخوینیت. بەرێ گوهۆڕینان پاشەکەفتەکێ ڤەگەڕێنە.",
+  "Try again": "دووبارە هەوڵ بدە",
+  "Organize your course into chapters, parts and topics.": "بابەتەکەت ب بەش، پشک و بابەت ڕێک بخە.",
+  "Press and hold a chapter to delete it.": "بۆ ژێبرنا بەشەکێ، ل سەر وێ پەلی بگرە.",
+  "Tap a part to show or hide its topics. Press and hold for options.": "بۆ نیشاندان یان ڤەشارتنا بابەتان، ل سەر پشکەکێ بکە. بۆ هەلبژارتان، پەلی بگرە.",
+  "Chapters count more than parts.": "بەش ل پشکان گرنگترە.",
+  "Track your completed chapters and parts.": "چاڤدێریا بەش و پشکێن تەواوکری بکە.",
+  "No parts yet": "هێشتا پشک نینن",
+  "Add parts in Study": "ل خوێندنێ پشکان زێدە بکە",
+  "Topics": "بابەت",
   "Progress": "پێشڤەچوون",
   "Homework": "کارێن مالێ",
+  "Completed": "تەواو بوو",
+  "Looking ahead?": "ئەرکێن داهاتوو؟",
+  "Add upcoming tasks or assignments.": "ئەرک یان کاری داهاتوو زێدە بکە.",
+  "No completed homework yet": "هێشتا کاری مالێ تەواو نەبوویە",
+  "Keep assignments and due dates in one place.": "کار و رۆژێن تەمامکرنێ ل جهەکێ ڕێک بخە.",
   "Settings": "ڕێکخستن",
   "SUBJECTS": "بابەت",
   "Subjects": "بابەت",
@@ -56,6 +82,15 @@ const BADINI_TRANSLATIONS = {
   "Appearance": "دیمەن",
   "Preferences": "هەلبژاردە",
   "Data and help": "داتا و یارمەتی",
+  "DATA & BACKUP": "داتا و پاشەکەفت",
+  "HELP & SUPPORT": "یارمەتی",
+  "Backup & Restore": "پاشەکەفت و ڤەگەڕاندن",
+  "Open Quick Guide": "ڕێنماییا کورت ڤەکە",
+  "Learn how to use Study Nest": "فێرببە Study Nest چەوا بکار بینیت",
+  "About Study Nest": "دەربارەی Study Nest",
+  "Version 1.2.0": "وەشان 1.2.0",
+  "A calm place to organize your studies and homework.": "جهەکێ ئارام بۆ ڕێکخستنا خوێندن و کاری مالێ.",
+  "Close": "داخستن",
   "Theme": "ڕەنگ",
   "Light": "روون",
   "Dark": "تاریک",
@@ -71,9 +106,9 @@ const BADINI_TRANSLATIONS = {
   "Your study path": "ڕێکا خوێندنا تە",
   "Add subjects, then chapters, parts, and topics.": "بابەتان زێدە بکە، پاشی بەش، پشک و بابەتان زێدە بکە.",
   "Edit and draw": "دەستکاری بکە و نەخشە بکێشە",
-  "Tap Edit to add content. Draw formulas with your finger.": "بۆ زێدەکرنا ناڤەروکێ، دوگمەیا دەستکاری بکار بینە. فۆرمولان ب انگشتێ خۆ بکێشە.",
+  "Press and hold an item to edit or delete it. Draw formulas with your finger.": "بۆ دەستکاری یان ژێبرنا تشتەکێ، ل سەر وێ پەلی بگرە. فۆرمولان ب انگشتێ خۆ بکێشە.",
   "Keep track": "چاڤدێری بکە",
-  "Mark chapters and parts complete in Progress. Add homework with due dates.": "بەش و پشک ل پێشڤەچوونێ تەواو بکە. کارێن مالێ ب رۆژا تەمامکرنێ زێدە بکە.",
+  "Mark chapters and parts complete in Progress. Add homework, with or without a due date.": "بەش و پشک ل پێشڤەچوونێ تەواو بکە. کارێن مالێ ب رۆژا تەمامکرنێ یان بێ رۆژێ زێدە بکە.",
   "Start studying": "دەست ب خوێندنێ بکە",
   "Download backup": "پاشەکەفتێ دابگرە",
   "Restore backup": "پاشەکەفتێ ڤەگەڕینە",
@@ -90,6 +125,7 @@ const BADINI_TRANSLATIONS = {
   "ADD TO YOUR STUDY NEST": "زێدە بکە بۆ خوێندنا تە",
   "Task": "کار",
   "Due date and time": "رۆژ و دەمێ تەمامکرنێ",
+  "Due date and time (optional)": "رۆژ و دەمێ تەمامکرنێ (ئارەزوومەندانە)",
   "Remind me while the app is open": "دەمێ ئەپ ڤەکریە، بیرم بخە",
   "What do you need to do?": "تو پێدڤیە چ بکەی؟",
   "Choose or type a subject": "بابەتەکێ هەلبژێرە یان بنڤیسە",
@@ -123,6 +159,7 @@ const BADINI_TRANSLATIONS = {
   "Some unsupported pictures were skipped.": "هندەک وێنەیێن پشتەڤانی نەکری هاتن پەڕاندن.",
   "Some homework without a readable due date was skipped.": "هندەک کارێن مالێ یێن بێ رۆژا دیار هاتن پەڕاندن.",
   "No homework due date": "رۆژا کاری مالێ نینە",
+  "No due date": "رۆژا دیارکری نینە",
   "Overdue": "دەمێ وێ چوویە",
   "Overdue ·": "دەمێ وێ چوویە ·",
   "Due now": "دەمێ وێ ئێستایە"
@@ -131,18 +168,19 @@ const textSource = new WeakMap();
 const attributeSource = new WeakMap();
 
 const elements = {
-  subjectList: document.querySelector("#subject-list"),
-  mobileSubjects: document.querySelector("#mobile-subjects"),
+  subjectOptions: document.querySelector("#subject-options"),
   subjectDrawer: document.querySelector("#subject-drawer"),
-  subjectMenuToggle: document.querySelector("#subject-menu-toggle"),
+  subjectSwitcher: document.querySelector(".header-subject-switcher"),
+  headerSubjectName: document.querySelector("#header-subject-name"),
   chapterBack: document.querySelector("#chapter-back"),
-  mobileAddSubject: document.querySelector("#mobile-add-subject"),
-  addSubject: document.querySelector("#add-subject"),
-  sidebarStudySection: document.querySelector("#study-sidebar-section"),
+  addSubjectMenu: document.querySelector("#add-subject-menu"),
   content: document.querySelector("#content"),
+  floatingAction: document.querySelector("#floating-action"),
   mainContent: document.querySelector(".main-content"),
   dialog: document.querySelector("#editor-dialog"),
   quickGuideDialog: document.querySelector("#quick-guide-dialog"),
+  itemActionsDialog: document.querySelector("#item-actions-dialog"),
+  itemActionsList: document.querySelector("#item-actions-list"),
   form: document.querySelector("#editor-form"),
   dialogTitle: document.querySelector("#dialog-title"),
   dialogEyebrow: document.querySelector("#dialog-eyebrow"),
@@ -155,7 +193,6 @@ const elements = {
 const themeColor = document.querySelector('meta[name="theme-color"]');
 let themePreference = readThemePreference();
 let languagePreference = readLanguagePreference();
-let isEditMode = false;
 
 function isHexColor(value) {
   return typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
@@ -164,10 +201,10 @@ function isHexColor(value) {
 function readThemePreference() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    return ["light", "dark", "system"].includes(saved) ? saved : "system";
+    return ["light", "dark", "system"].includes(saved) ? saved : "dark";
   } catch (error) {
     console.error("Could not read your appearance preference.", error);
-    return "system";
+    return "dark";
   }
 }
 
@@ -207,13 +244,29 @@ function localizedValue(value) {
   const iconPrefix = trimmed.match(/^(?:＋|✎)\s*/)?.[0] || "";
   const source = trimmed.slice(iconPrefix.length);
   let translated = BADINI_TRANSLATIONS[source];
+  if (!translated) {
+    let match = source.match(/^(\d+) chapters? · (\d+) parts$/);
+    if (match) translated = `${match[1]} بەش · ${match[2]} پشک`;
+    match = source.match(/^(\d+) of (\d+) chapters complete$/);
+    if (!translated && match) translated = `${match[1]} ژ ${match[2]} بەش تەواو بوو`;
+    match = source.match(/^(\d+) of (\d+) total parts$/);
+    if (!translated && match) translated = `${match[1]} ژ ${match[2]} پشک`;
+    match = source.match(/^(\d+)\/(\d+) parts$/);
+    if (!translated && match) translated = `${match[1]}/${match[2]} پشک`;
+    match = source.match(/^(\d+) (?:topic|topics)$/);
+    if (!translated && match) translated = `${match[1]} بابەت`;
+    match = source.match(/^(Due|Overdue ·) (.+)$/);
+    if (!translated && match) translated = `${match[1] === "Due" ? "دەمێ تەمامکرنێ" : "دەمێ وێ چوویە ·"} ${match[2]}`;
+  }
   if (!translated && source.startsWith("Backup restored. ")) {
     const warnings = source.slice("Backup restored. ".length).match(/[^.]+\./g) || [];
     translated = `${BADINI_TRANSLATIONS["Backup restored."]} ${warnings.map(warning =>
       BADINI_TRANSLATIONS[warning.trim()] || warning.trim()).join(" ")}`;
   }
   if (!translated) {
-    let match = source.match(/^(Chapter|Part) (\d+)$/);
+    let match = source.match(/^(To do|Completed) \((\d+)\)$/);
+    if (match) translated = `${match[1] === "To do" ? "ماوە بۆ کرن" : "تەواو بوو"} (${match[2]})`;
+    match = source.match(/^(Chapter|Part) (\d+)$/);
     if (match) translated = `${match[1] === "Chapter" ? "بەش" : "پشک"} ${match[2]}`;
     match = source.match(/^(\d+) (?:part|parts) · (\d+) (?:topic|topics)$/);
     if (!translated && match) translated = `${match[1]} پشک · ${match[2]} بابەت`;
@@ -289,7 +342,7 @@ function applyTheme(theme) {
     rootStyle.setProperty("--purple-soft", isDark
       ? `color-mix(in srgb, ${customColor} 20%, #1d1e2c)`
       : `color-mix(in srgb, ${customColor} 13%, white)`);
-  } else {
+  } else if (!recoveredSavedData) {
     rootStyle.setProperty("--purple", isDark ? palette.dark : palette.light);
     rootStyle.setProperty("--purple-dark", isDark ? palette.darkText : palette.lightText);
     rootStyle.setProperty("--purple-soft", isDark ? palette.darkSoft : palette.lightSoft);
@@ -331,13 +384,19 @@ function setLanguagePreference(preference) {
 }
 
 let startupWarning = null;
+let dataLoadFailed = false;
+let recoveredSavedData = false;
+let recoveryCopyNeedsSync = false;
+let storageRevision = 0;
 let data = loadData();
-const dataNeedsMigration = normalizeData(data);
+let dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync;
 let activeSubjectId = data.subjects[0]?.id ?? null;
 let activeChapterId = null;
 let activeSection = "study";
+const expandedPartIds = new Set();
 let toastTimer;
 let editorSubmit;
+let contextItem = null;
 const reminderTimers = new Map();
 
 function makeId() {
@@ -345,14 +404,71 @@ function makeId() {
 }
 
 function loadData() {
+  startupWarning = null;
+  dataLoadFailed = false;
+  recoveredSavedData = false;
+  recoveryCopyNeedsSync = false;
+  storageRevision = 0;
+  let primaryRaw;
+  let recoveryRaw;
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"subjects":[]}');
-    if (!isValidData(saved)) throw new Error("Saved study data has an unexpected format.");
-    return saved;
+    primaryRaw = localStorage.getItem(STORAGE_KEY);
+    recoveryRaw = localStorage.getItem(RECOVERY_STORAGE_KEY);
   } catch (error) {
     console.error("Could not read saved study data.", error);
-    startupWarning = "Saved data couldn't be read. You can try restoring a backup.";
+    dataLoadFailed = true;
+    startupWarning = "Study Nest couldn't read saved data. Your saved data has not been changed.";
     return { subjects: [], homework: [] };
+  }
+  if (primaryRaw === null && recoveryRaw === null) return { subjects: [], homework: [] };
+
+  const primary = parseStoredData(primaryRaw, "primary");
+  const recovery = parseStoredData(recoveryRaw, "recovery");
+  if (!primary && !recovery) {
+    dataLoadFailed = true;
+    startupWarning = "Study Nest couldn't read saved data. Your saved data has not been changed.";
+    return { subjects: [], homework: [] };
+  }
+  const selected = recovery && (!primary || recovery.revision > primary.revision) ? recovery : primary;
+  storageRevision = selected.revision;
+  recoveredSavedData = selected.source === "recovery";
+  recoveryCopyNeedsSync = selected.source === "primary" && primaryRaw.length <= MAX_RECOVERY_COPY_LENGTH &&
+    (!recovery || recovery.revision < primary.revision || recoveryRaw !== primaryRaw);
+  if (recoveredSavedData) startupWarning = "Study data recovered from its backup copy.";
+  return selected.data;
+}
+
+function parseStoredData(raw, source) {
+  if (raw === null) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.format === "study-nest-storage" &&
+        Number.isSafeInteger(parsed.revision) && parsed.revision >= 0 && isValidData(parsed.data)) {
+      return { data: parsed.data, revision: parsed.revision, source };
+    }
+    if (isValidData(parsed)) return { data: parsed, revision: 0, source };
+    throw new Error("Saved study data has an unexpected format.");
+  } catch (error) {
+    console.error(`Could not read the ${source} study-data copy.`, error);
+    return null;
+  }
+}
+
+function retryDataLoad() {
+  data = loadData();
+  if (dataLoadFailed) {
+    render();
+    showToast(startupWarning);
+    return;
+  }
+  dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync;
+  activeSubjectId = data.subjects[0]?.id ?? null;
+  activeChapterId = null;
+  if (dataNeedsMigration) saveData();
+  else render();
+  if (startupWarning) {
+    showToast(startupWarning);
+    startupWarning = null;
   }
 }
 
@@ -391,6 +507,16 @@ function normalizeData(value) {
   if (!Array.isArray(value.homework)) {
     value.homework = [];
     changed = true;
+  }
+  for (const item of value.homework) {
+    if (item.dueAt === undefined || item.dueAt === null) {
+      item.dueAt = "";
+      changed = true;
+    }
+    if (!item.dueAt && item.remind === true) {
+      item.remind = false;
+      changed = true;
+    }
   }
   for (const subject of value.subjects) {
     if (subject.id === undefined) {
@@ -447,8 +573,10 @@ function normalizeData(value) {
 
 function isValidHomework(item) {
   return item && typeof item.id === "string" && typeof item.title === "string" &&
-    typeof item.subject === "string" && typeof item.dueAt === "string" &&
-    Number.isFinite(Date.parse(item.dueAt)) && typeof item.completed === "boolean" &&
+    typeof item.subject === "string" &&
+    (item.dueAt === undefined || item.dueAt === null || item.dueAt === "" ||
+      typeof item.dueAt === "string" && Number.isFinite(Date.parse(item.dueAt))) &&
+    typeof item.completed === "boolean" &&
     (item.remind === undefined || typeof item.remind === "boolean");
 }
 
@@ -587,29 +715,74 @@ function normalizeBackupHomework(item) {
   const subject = typeof item.subject === "string" ? item.subject
     : typeof item.subjectName === "string" ? item.subjectName : "Other";
   const dueValue = item.dueAt ?? item.dueDate ?? item.due ?? item.date;
-  const dueDate = dueValue === undefined ? null : new Date(dueValue);
-  if (!dueDate || Number.isNaN(dueDate.getTime())) return null;
+  const hasDueValue = dueValue !== undefined && dueValue !== null && dueValue !== "";
+  const dueDate = hasDueValue ? new Date(dueValue) : null;
+  if (hasDueValue && (!dueDate || Number.isNaN(dueDate.getTime()))) return null;
   return {
     id: typeof item.id === "string" ? item.id : makeId(),
     title,
     subject,
-    dueAt: dueDate.toISOString(),
+    dueAt: dueDate ? dueDate.toISOString() : "",
     completed: item.completed === true || item.done === true,
     remind: item.remind === true
   };
 }
 
 function saveData() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    render();
-    if (startupWarning) showToast(startupWarning);
-    return true;
-  } catch (error) {
-    console.error("Could not save study data.", error);
-    showToast("Couldn't save. Your phone storage may be full.");
+  if (dataLoadFailed) {
+    showToast("Your saved data could not be loaded. Restore a backup before making changes.");
     return false;
   }
+  const revision = Math.max(Date.now(), storageRevision + 1);
+  const serialized = JSON.stringify({ format: "study-nest-storage", revision, data });
+  let recoverySaved = false;
+  let primarySaved = false;
+  let recoveryError = null;
+  let primaryError = null;
+  if (serialized.length <= MAX_RECOVERY_COPY_LENGTH) {
+    try {
+      localStorage.setItem(RECOVERY_STORAGE_KEY, serialized);
+      recoverySaved = true;
+    } catch (error) {
+      recoveryError = error;
+      console.warn("Could not update the recovery copy of your study data.", error);
+    }
+  } else {
+    try {
+      localStorage.removeItem(RECOVERY_STORAGE_KEY);
+    } catch (error) {
+      recoveryError = error;
+      console.warn("Could not free space for the primary study-data copy.", error);
+    }
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, serialized);
+    primarySaved = true;
+  } catch (error) {
+    primaryError = error;
+    console.error("Could not save study data to its primary copy.", error);
+  }
+  if (!recoverySaved && !primarySaved) {
+    console.error("Could not save study data to either storage copy.", { recoveryError, primaryError });
+    render();
+    showToast("Couldn't save changes. Keep this page open and download a backup before closing.");
+    startupWarning = null;
+    return false;
+  }
+  storageRevision = revision;
+  dataNeedsMigration = false;
+  recoveredSavedData = !primarySaved && recoverySaved;
+  if (primarySaved && recoverySaved) dataLoadFailed = false;
+  render();
+  if (!primarySaved) {
+    startupWarning = "Changes are saved in the recovery copy; the main copy could not be updated.";
+    showToast(startupWarning);
+    startupWarning = null;
+  } else if (startupWarning) {
+    showToast(startupWarning);
+    startupWarning = null;
+  }
+  return true;
 }
 
 function escapeHtml(value) {
@@ -634,14 +807,33 @@ function render() {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  const showsSubjects = activeSection === "study" || activeSection === "progress";
-  elements.sidebarStudySection.hidden = !showsSubjects;
-  elements.subjectMenuToggle.hidden = !showsSubjects;
+  elements.headerSubjectName.textContent = activeSubject()?.name || localizedValue("Choose subject");
+  elements.subjectSwitcher.disabled = dataLoadFailed;
   elements.chapterBack.hidden = activeSection !== "study" || !activeChapter();
-  elements.addSubject.hidden = !isEditMode;
-  elements.mobileAddSubject.hidden = !isEditMode;
-  if (!showsSubjects) closeSubjectDrawer();
-  if (activeSection === "homework") renderHomework();
+  elements.subjectSwitcher.setAttribute("aria-expanded", String(!elements.subjectDrawer.hidden));
+  const active = activeSubject();
+  const floatingAction = !dataLoadFailed && activeSection === "homework"
+    ? "add-homework"
+    : !dataLoadFailed && activeSection === "study" && active && !activeChapter()
+      ? "add-chapter" : "";
+  elements.floatingAction.hidden = !floatingAction;
+  if (floatingAction) {
+    elements.floatingAction.dataset.action = floatingAction;
+    elements.floatingAction.textContent = floatingAction === "add-homework" ? "＋ Add homework" : "＋ Add chapter";
+  } else {
+    delete elements.floatingAction.dataset.action;
+  }
+  if (dataLoadFailed) {
+    elements.content.innerHTML = `<section class="empty-state data-recovery-state">
+      <div class="empty-illustration" aria-hidden="true">↻</div>
+      <h2>Study data needs recovery</h2>
+      <p>The app couldn't read its saved data. It hasn't overwritten it. Try recovery or restore a downloaded backup.</p>
+      <div class="data-recovery-actions">
+        <button class="button button-quiet" type="button" data-action="retry-data-load">Try again</button>
+        <button class="button button-primary" type="button" data-action="import-data">Restore backup</button>
+      </div>
+    </section>`;
+  } else if (activeSection === "homework") renderHomework();
   else if (activeSection === "progress") renderProgress();
   else if (activeSection === "settings") renderSettings();
   else {
@@ -661,8 +853,8 @@ function render() {
 }
 
 function selectSection(section) {
+  if (dataLoadFailed) return;
   activeSection = section;
-  isEditMode = false;
   closeSubjectDrawer();
   if (section !== "study") activeChapterId = null;
   elements.mainContent.scrollTop = 0;
@@ -670,17 +862,15 @@ function selectSection(section) {
 }
 
 function renderSubjects() {
-  elements.subjectList.innerHTML = "";
-  elements.mobileSubjects.innerHTML = "";
+  elements.subjectOptions.innerHTML = "";
   data.subjects.forEach((subject, index) => {
     const color = COLORS.find(option => option.id === subject.color) || COLORS[index % COLORS.length];
     const dot = isHexColor(subject.color) ? subject.color : color.dot;
     const active = subject.id === activeSubjectId;
-    const subjectContent = className => `<div class="subject-list-row"><button class="${className}${active ? " active" : ""}" type="button" data-action="select-subject" data-id="${escapeHtml(subject.id)}">
+    const subjectContent = `<button class="mobile-subject${active ? " active" : ""}" type="button" data-action="select-subject" data-id="${escapeHtml(subject.id)}" data-context-type="subject" data-context-id="${escapeHtml(subject.id)}">
       <span class="subject-dot" style="--dot:${dot}"></span><span data-user-content>${escapeHtml(subject.name)}</span>
-    </button>${isEditMode ? `<button class="icon-button delete-item-button" type="button" data-action="delete-subject-item" data-id="${escapeHtml(subject.id)}" aria-label="Delete subject">×</button>` : ""}</div>`;
-    elements.subjectList.insertAdjacentHTML("beforeend", subjectContent("subject-item"));
-    elements.mobileSubjects.insertAdjacentHTML("beforeend", subjectContent("mobile-subject"));
+    </button>`;
+    elements.subjectOptions.insertAdjacentHTML("beforeend", subjectContent);
   });
 }
 
@@ -692,25 +882,81 @@ function selectSubject(id) {
 }
 
 function openSubjectDrawer() {
+  if (dataLoadFailed) return;
   elements.subjectDrawer.hidden = false;
-  elements.subjectMenuToggle.setAttribute("aria-expanded", "true");
+  elements.subjectSwitcher.setAttribute("aria-expanded", "true");
   document.querySelector("#close-subject-menu").focus();
 }
 
 function closeSubjectDrawer() {
   elements.subjectDrawer.hidden = true;
-  elements.subjectMenuToggle.setAttribute("aria-expanded", "false");
+  elements.subjectSwitcher.setAttribute("aria-expanded", "false");
+}
+
+function openItemActions(element) {
+  const { contextType: type, contextId: id, contextChapterId: chapterId, contextPartId: partId } = element.dataset;
+  if (!type || !id) return;
+  const item = type === "subject" ? data.subjects.find(entry => entry.id === id)
+    : type === "chapter" ? activeSubject()?.chapters.find(entry => entry.id === id)
+      : type === "part" ? data.subjects.flatMap(entry => entry.chapters).find(chapter => chapter.id === chapterId)?.parts.find(entry => entry.id === id)
+        : type === "topic" ? data.subjects.flatMap(entry => entry.chapters).flatMap(chapter => chapter.parts).find(part => part.id === partId)?.topics.find(entry => entry.id === id)
+          : type === "homework" ? data.homework.find(entry => entry.id === id) : null;
+  if (!item) return;
+  contextItem = { type, id, chapterId, partId };
+  const title = type === "subject" ? item.name : type === "homework" || type === "topic" ? item.title : "";
+  const editAction = type === "subject" || type === "homework" || type === "topic";
+  elements.itemActionsList.innerHTML = `${title ? `<div class="item-actions-title" data-user-content>${escapeHtml(title)}</div>` : ""}
+    ${editAction ? `<button class="item-action-button" type="button" data-action="context-item-edit"><span aria-hidden="true">✎</span>Edit</button>` : ""}
+    <button class="item-action-button destructive" type="button" data-action="context-item-delete"><span aria-hidden="true">⌫</span>Delete</button>
+    <button class="item-action-button cancel" type="button" data-action="close-item-actions">Cancel</button>`;
+  elements.itemActionsDialog.showModal();
+  applyLanguage();
+}
+
+function performContextItemAction(action) {
+  const item = contextItem;
+  elements.itemActionsDialog.close();
+  if (!item) return;
+  if (action === "edit" && item.type === "subject") {
+    const subject = data.subjects.find(entry => entry.id === item.id);
+    if (subject) openSubjectEditor(subject);
+    return;
+  }
+  if (action === "edit" && item.type === "homework") {
+    const homework = data.homework.find(entry => entry.id === item.id);
+    if (homework) openHomeworkEditor(homework);
+    return;
+  }
+  if (action === "edit" && item.type === "topic") {
+    const part = data.subjects.flatMap(entry => entry.chapters).flatMap(chapter => chapter.parts).find(entry => entry.id === item.partId);
+    const topic = part?.topics.find(entry => entry.id === item.id);
+    if (part && topic) openTopicEditor(part.topics, topic);
+    return;
+  }
+  const actionByType = {
+    subject: "delete-subject-item",
+    chapter: "delete-chapter-item",
+    part: "delete-part",
+    topic: "delete-topic",
+    homework: "delete-homework"
+  };
+  const button = document.createElement("button");
+  button.dataset.action = actionByType[item.type];
+  button.dataset.id = item.id;
+  if (item.chapterId) button.dataset.chapterId = item.chapterId;
+  if (item.partId) button.dataset.partId = item.partId;
+  handleAction(button);
 }
 
 function renderWelcome() {
   elements.content.innerHTML = `
     <div class="page-topline">
-      <h1>Your subjects</h1>${editModeButton()}
+      <div><h1>Study</h1><p class="page-subtitle">Start by adding a subject for your course.</p></div>
     </div>
     <section class="empty-state">
       <div class="empty-illustration" aria-hidden="true">▤</div>
-      <h2>Add a subject</h2>
-      ${isEditMode ? `<button class="button button-primary" type="button" data-action="add-subject">＋ Add subject</button>` : ""}
+      <h2>Your study space starts here</h2>
+      <button class="button button-primary" type="button" data-action="add-subject">＋ Add subject</button>
     </section>`;
 }
 
@@ -718,13 +964,9 @@ function renderSubject(subject) {
   const chapterCount = subject.chapters.length;
   elements.content.innerHTML = `
     <div class="page-topline">
-      <div><h1 data-user-content>${escapeHtml(subject.name)}</h1></div>
-      <div class="page-actions">
-        ${editModeButton()}
-        ${isEditMode ? `<button class="icon-button" type="button" data-action="edit-subject" aria-label="Edit subject">✎</button>
-        <button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
-      </div>
+      <div><h1>Study</h1><p class="page-subtitle">Organize your course into chapters, parts and topics.</p><p class="page-hint">Press and hold a chapter to delete it.</p></div>
     </div>
+    ${chapterCount ? `<div class="study-overview">${chapterCount} ${chapterCount === 1 ? "chapter" : "chapters"} · ${subject.chapters.reduce((count, chapter) => count + chapter.parts.length, 0)} parts</div>` : ""}
     ${chapterCount ? `<div class="chapter-grid">${subject.chapters.map((chapter, index) => chapterCard(chapter, index)).join("")}</div>` : `
       <section class="empty-state">
         <div class="empty-illustration" aria-hidden="true">▤</div>
@@ -736,13 +978,14 @@ function renderSubject(subject) {
 function chapterCard(chapter, index) {
   const topicCount = chapter.parts.reduce((sum, part) => sum + part.topics.length, 0);
   const parts = chapter.parts.length;
-  return `<article class="chapter-card">
+  return `<article class="chapter-card" data-context-type="chapter" data-context-id="${escapeHtml(chapter.id)}">
     <button class="chapter-open" type="button" data-action="open-chapter" data-id="${escapeHtml(chapter.id)}">
-      <span class="chapter-number">${index + 1}</span>
-      <span class="chapter-title">Chapter</span>
-      <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
+      <span class="chapter-card-info">
+        <span class="chapter-number">Chapter ${index + 1}</span>
+        <span class="chapter-meta">${parts} ${parts === 1 ? "part" : "parts"} · ${topicCount} ${topicCount === 1 ? "topic" : "topics"}</span>
+      </span>
+      <span class="chapter-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
     </button>
-    ${isEditMode ? `<button class="icon-button delete-item-button chapter-delete-button" type="button" data-action="delete-chapter-item" data-id="${escapeHtml(chapter.id)}" aria-label="Delete chapter">×</button>` : ""}
   </article>`;
 }
 
@@ -751,25 +994,34 @@ function renderChapter(subject, chapter) {
   elements.content.innerHTML = `
     <div class="breadcrumb"><button type="button" data-action="back-subject"><span data-user-content>${escapeHtml(subject.name)}</span></button><span>›</span><span>${chapterLabel}</span></div>
     <div class="page-topline">
-      <div><h1>${chapterLabel}</h1></div>
-      <div class="page-actions">
-        ${editModeButton()}
-      </div>
+      <div><h1>${chapterLabel}</h1><p class="page-subtitle">Tap a part to show or hide its topics. Press and hold for options.</p></div>
     </div>
-    <div class="section-heading"><h2>Parts</h2>${isEditMode ? `<button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>` : ""}</div>
-    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => `
-      <section class="part-card">
-        <div class="part-heading"><h3>Part ${index + 1}</h3>${isEditMode ? `<div class="part-actions">
-          <button class="button button-quiet" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}">＋ Add topic</button>
-          <button class="button button-outline" type="button" data-action="add-part-formula" data-id="${escapeHtml(part.id)}">✎ Draw</button>
-          <button class="icon-button delete-item-button" type="button" data-action="delete-part" data-id="${escapeHtml(part.id)}" data-chapter-id="${escapeHtml(chapter.id)}" aria-label="Delete part">×</button>
-        </div>` : ""}
-        </div>
-        <div class="part-topics">${part.topics.map(topic => topicCard(topic, "part", part.id)).join("")}</div>
-      </section>`).join("")}</div>` : `<section class="empty-state parts-empty">
+    <div class="section-heading"><h2>Parts</h2><button class="button button-primary" type="button" data-action="add-part">＋ Add part</button></div>
+    ${chapter.parts.length ? `<div class="part-list">${chapter.parts.map((part, index) => partCard(part, index, chapter)).join("")}</div>` : `      <section class="empty-state parts-empty">
         <div class="empty-illustration" aria-hidden="true">▤</div>
         <h2>Add a part</h2>
+        <button class="button button-primary" type="button" data-action="add-part">＋ Add part</button>
       </section>`}`;
+}
+
+function partCard(part, index, chapter) {
+  const expanded = expandedPartIds.has(part.id);
+  const contentId = `part-topics-${part.id}`;
+  const contents = part.topics.length
+    ? part.topics.map(topic => topicCard(topic, "part", part.id)).join("")
+    : `<div class="inline-empty">No topics yet</div>`;
+  return `<section class="part-card" data-context-type="part" data-context-id="${escapeHtml(part.id)}" data-context-chapter-id="${escapeHtml(chapter.id)}">
+    <div class="part-heading">
+      <button class="part-toggle" type="button" data-action="toggle-part" data-id="${escapeHtml(part.id)}" aria-controls="${escapeHtml(contentId)}" aria-expanded="${expanded}">
+        <span>Part ${index + 1}</span>
+        <svg class="part-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+      </button>
+      <button class="part-add-topic" type="button" data-action="add-part-topic" data-id="${escapeHtml(part.id)}" aria-label="Add topic" title="Add topic">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5L19 9v10.5H5z"/><path d="M14 4.5V9h5M8 16l1-3 6.5-6.5a1.4 1.4 0 0 1 2 2L11 15z"/></svg>
+      </button>
+    </div>
+    <div id="${escapeHtml(contentId)}" class="part-topics"${expanded ? "" : " hidden"}>${contents}</div>
+  </section>`;
 }
 
 function formatDueDate(dueAt) {
@@ -778,75 +1030,95 @@ function formatDueDate(dueAt) {
   }).format(new Date(dueAt));
 }
 
+function homeworkDueTime(item) {
+  const dueTime = typeof item.dueAt === "string" && item.dueAt ? Date.parse(item.dueAt) : NaN;
+  return Number.isFinite(dueTime) ? dueTime : null;
+}
+
+function compareHomeworkDueDate(left, right, newestFirst = false) {
+  const leftTime = homeworkDueTime(left);
+  const rightTime = homeworkDueTime(right);
+  if (leftTime === null) return rightTime === null ? 0 : 1;
+  if (rightTime === null) return -1;
+  return newestFirst ? rightTime - leftTime : leftTime - rightTime;
+}
+
 function homeworkCard(item) {
-  const overdue = !item.completed && Date.parse(item.dueAt) < Date.now();
-  return `<article class="homework-card${item.completed ? " completed" : ""}">
+  const dueTime = homeworkDueTime(item);
+  const overdue = dueTime !== null && !item.completed && dueTime < Date.now();
+  const dueLabel = dueTime === null ? "No due date"
+    : `${overdue ? "Overdue ·" : "Due"} ${formatDueDate(item.dueAt)}`;
+  return `<article class="homework-card${item.completed ? " completed" : ""}" data-context-type="homework" data-context-id="${escapeHtml(item.id)}">
+    <div class="homework-card-topline">
+      <span class="homework-subject-badge" data-user-content>${escapeHtml(item.subject)}</span>
+      ${dueTime === null ? `<span class="homework-due-label">${dueLabel}</span>` : `<time class="homework-due-label${overdue ? " overdue" : ""}" datetime="${escapeHtml(item.dueAt)}">${dueLabel}</time>`}
+    </div>
     <button class="homework-check${item.completed ? " checked" : ""}" type="button" data-action="toggle-homework" data-id="${escapeHtml(item.id)}" aria-label="${item.completed ? "Reopen" : "Complete"} ${escapeHtml(item.title)}">${item.completed ? "✓" : ""}</button>
     <div class="homework-details">
       <h2 data-user-content>${escapeHtml(item.title)}</h2>
-      <span class="homework-subject" data-user-content>${escapeHtml(item.subject)}</span>
-      <time class="homework-due${overdue ? " overdue" : ""}" datetime="${escapeHtml(item.dueAt)}">${overdue ? "Overdue · " : ""}${formatDueDate(item.dueAt)}</time>
     </div>
-    ${isEditMode ? `<div class="homework-actions">
-      <button class="icon-button" type="button" data-action="edit-homework" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.title)}">✎</button>
-      <button class="icon-button delete-item-button" type="button" data-action="delete-homework" data-id="${escapeHtml(item.id)}" aria-label="Delete homework">×</button>
-    </div>` : ""}
   </article>`;
 }
 
 function renderHomework() {
   const pending = data.homework.filter(item => !item.completed)
-    .sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt));
+    .sort(compareHomeworkDueDate);
   const completed = data.homework.filter(item => item.completed)
-    .sort((left, right) => Date.parse(right.dueAt) - Date.parse(left.dueAt));
-  const allItems = [...pending, ...completed];
+    .sort((left, right) => compareHomeworkDueDate(left, right, true));
+  const sections = [
+    pending.length ? `<section class="homework-section"><h2 class="homework-group-title">To do (${pending.length})</h2><div class="homework-list">${pending.map(homeworkCard).join("")}</div></section>` : "",
+    completed.length ? `<section class="homework-section"><h2 class="homework-group-title">Completed (${completed.length})</h2><div class="homework-list">${completed.map(homeworkCard).join("")}</div></section>` : ""
+  ].join("");
   elements.content.innerHTML = `
     <div class="page-topline">
-      <h1>Homework</h1>
-      <div class="page-actions">${editModeButton()}${isEditMode ? `<button class="button button-primary" type="button" data-action="add-homework">＋ Add homework</button>` : ""}</div>
+      <div><h1>Homework</h1><p class="page-subtitle">Keep assignments and due dates in one place.</p></div>
     </div>
-    ${allItems.length ? `<div class="homework-list">${pending.length ? `<section><h2 class="homework-group-title">To do</h2>${pending.map(homeworkCard).join("")}</section>` : ""}
-      ${completed.length ? `<section><h2 class="homework-group-title">Done</h2>${completed.map(homeworkCard).join("")}</section>` : ""}</div>` : `
-      <section class="empty-state homework-empty">
-        <div class="empty-illustration" aria-hidden="true">✓</div>
-        <h2>All clear</h2>
-      </section>`}`;
+    ${sections || `<section class="empty-state homework-empty">
+      <div class="empty-illustration" aria-hidden="true">✓</div>
+      <h2>All clear</h2>
+      <p>Looking ahead?<br>Add upcoming tasks or assignments.</p>
+    </section>`}`;
 }
 
 function renderProgress() {
   const subject = activeSubject();
   if (!subject) {
-    elements.content.innerHTML = `<div class="page-topline"><h1>Progress</h1>${editModeButton()}</div>
+    elements.content.innerHTML = `<div class="page-topline"><div><h1>Progress</h1><p class="page-subtitle">Track your completed chapters and parts.</p></div></div>
       <section class="empty-state"><div class="empty-illustration" aria-hidden="true">◴</div>
-        <h2>Add a subject first</h2>${isEditMode ? `<button class="button button-primary" type="button" data-action="add-subject">Add subject</button>` : ""}
+        <h2>Add a subject first</h2><button class="button button-primary" type="button" data-action="add-subject">＋ Add subject</button>
       </section>`;
     return;
   }
-  const total = subject.chapters.reduce((count, chapter) => count + 1 + chapter.parts.length, 0);
-  const completed = subject.chapters.reduce((count, chapter) =>
-    count + Number(chapter.completed) + chapter.parts.filter(part => part.completed).length, 0);
+  const chapterCount = subject.chapters.length;
+  const completedChapters = subject.chapters.filter(chapter => chapter.completed).length;
+  const partCount = subject.chapters.reduce((count, chapter) => count + chapter.parts.length, 0);
+  const completedParts = subject.chapters.reduce((count, chapter) =>
+    count + chapter.parts.filter(part => part.completed).length, 0);
+  const total = chapterCount * 4 + partCount;
+  const completed = completedChapters * 4 + completedParts;
   const percent = total ? Math.round(completed / total * 100) : 0;
   const progressRows = subject.chapters.map((chapter, chapterIndex) => {
     const chapterRow = `
-      <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
-        <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span>Chapter ${chapterIndex + 1}</span>
+      <button class="progress-chapter${chapter.completed ? " complete" : ""}" type="button" data-action="toggle-chapter-complete" data-id="${escapeHtml(chapter.id)}" data-context-type="chapter" data-context-id="${escapeHtml(chapter.id)}" aria-pressed="${chapter.completed}">
+        <span class="progress-check">${chapter.completed ? "✓" : ""}</span><span class="progress-item-title">Chapter ${chapterIndex + 1}</span><span class="progress-count">${chapter.parts.filter(part => part.completed).length}/${chapter.parts.length} parts</span>
       </button>`;
     const partRows = chapter.parts.map((part, partIndex) => `
-      <button class="progress-part${part.completed ? " complete" : ""}" type="button" data-action="toggle-part-complete" data-id="${escapeHtml(part.id)}" data-chapter-id="${escapeHtml(chapter.id)}" aria-pressed="${part.completed}">
-        <span class="progress-check">${part.completed ? "✓" : ""}</span><span>Part ${partIndex + 1}</span>
+      <button class="progress-part${part.completed ? " complete" : ""}" type="button" data-action="toggle-part-complete" data-id="${escapeHtml(part.id)}" data-chapter-id="${escapeHtml(chapter.id)}" data-context-type="part" data-context-id="${escapeHtml(part.id)}" data-context-chapter-id="${escapeHtml(chapter.id)}" aria-pressed="${part.completed}">
+        <span class="progress-check">${part.completed ? "✓" : ""}</span><span class="progress-item-title">Part ${partIndex + 1}<small>${part.topics.length} ${part.topics.length === 1 ? "topic" : "topics"}</small></span>
       </button>`).join("");
     return `<section class="progress-branch">${chapterRow}${partRows ? `<div class="progress-parts">${partRows}</div>` : ""}</section>`;
   }).join("");
   elements.content.innerHTML = `
-    <div class="page-topline"><h1>Progress</h1><div class="page-actions">
-      <span class="progress-subject" data-user-content>${escapeHtml(subject.name)}</span>${editModeButton()}
-      ${isEditMode ? `<button class="button button-primary" type="button" data-action="add-chapter">＋ Add chapter</button>` : ""}
+    <div class="page-topline"><div><h1>Progress</h1><p class="page-subtitle">Track your completed chapters and parts.</p></div><div class="page-actions">
     </div></div>
     <section class="progress-summary">
-      <div class="progress-summary-label"><strong>${percent}%</strong><span>${completed} of ${total} study items</span></div>
+      <div class="progress-summary-label"><strong>${percent}%</strong></div>
       <div class="progress-track" role="progressbar" aria-label="Study progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
         <span style="width:${percent}%"></span>
       </div>
+      <div class="progress-breakdown"><strong>${completedChapters} of ${chapterCount} chapters complete</strong><span>${completedParts} of ${partCount} total parts</span></div>
+      <span class="progress-weight-note">Chapters count more than parts.</span>
+      <span class="progress-subject-label" data-user-content>${escapeHtml(subject.name)} Study Progress</span>
     </section>
     ${total ? `<div class="progress-chapters">${progressRows}</div>` : `<section class="empty-state">
         <h2>Add a chapter</h2>
@@ -855,7 +1127,7 @@ function renderProgress() {
 
 function renderSettings() {
   elements.content.innerHTML = `
-    <div class="page-topline"><h1>Settings</h1></div>
+    <div class="page-topline"><div><h1>Settings</h1><p class="page-subtitle">App preferences, data and assistance.</p></div></div>
     <section class="settings-group">
       <h2 class="settings-group-title">Preferences</h2>
       <div class="settings-card settings-preferences">
@@ -877,38 +1149,33 @@ function renderSettings() {
       </div>
     </section>
     <section class="settings-group">
-      <h2 class="settings-group-title">Data and help</h2>
+      <h2 class="settings-group-title">DATA & BACKUP</h2>
       <div class="settings-card settings-tools">
         <div class="settings-tool-section">
-          <h3>Backup</h3>
+          <h3><span aria-hidden="true">☁</span> Backup & Restore</h3>
           <div class="settings-actions">
             <button class="button button-outline" type="button" data-action="export-data">Download backup</button>
             <button class="button button-outline" type="button" data-action="import-data">Restore backup</button>
           </div>
         </div>
-        <div class="settings-tool-section">
-          <h3>Help</h3>
-          <button class="button button-outline" type="button" data-action="open-guide">Open quick guide</button>
-        </div>
+      </div>
+    </section>
+    <section class="settings-group">
+      <h2 class="settings-group-title">HELP & SUPPORT</h2>
+      <div class="settings-card settings-help">
+        <button class="settings-link" type="button" data-action="open-guide"><span class="settings-link-icon" aria-hidden="true">▤</span><span><strong>Open Quick Guide</strong><small>Learn how to use Study Nest</small></span><span class="settings-link-arrow" aria-hidden="true">›</span></button>
+        <button class="settings-link" type="button" data-action="open-about"><span class="settings-link-icon" aria-hidden="true">ⓘ</span><span><strong>About Study Nest</strong><small>Version 1.2.0</small></span><span class="settings-link-arrow" aria-hidden="true">›</span></button>
       </div>
     </section>
     `;
-}
-
-function editModeButton() {
-  return `<button class="edit-mode-button${isEditMode ? " active" : ""}" type="button" data-action="toggle-edit-mode" aria-pressed="${isEditMode}">${isEditMode ? "Done" : "Edit"}</button>`;
 }
 
 function topicCard(topic, location, partId = "") {
   const kindLabel = topic.kind === "formula" ? "FORMULA" : "NOTE";
   const visuals = [topic.image, topic.drawing].filter(Boolean).map((visual, index) =>
     `<img class="topic-visual" src="${escapeHtml(visual)}" alt="${index ? "Hand-drawn formula or diagram" : "Formula picture"}">`).join("");
-  return `<article class="topic-card">
+  return `<article class="topic-card" data-context-type="topic" data-context-id="${escapeHtml(topic.id)}" data-context-part-id="${escapeHtml(partId)}">
     <div class="topic-card-header"><div class="topic-title-wrap"><span class="topic-type${topic.kind === "formula" ? " formula" : ""}">${kindLabel}</span><h3 class="topic-title" data-user-content>${escapeHtml(topic.title)}</h3></div>
-      ${isEditMode ? `<div class="part-actions">
-        <button class="icon-button" type="button" data-action="edit-topic" data-id="${escapeHtml(topic.id)}" data-location="${location}" data-part-id="${escapeHtml(partId)}" aria-label="Edit ${escapeHtml(topic.title)}">✎</button>
-        <button class="icon-button" type="button" data-action="delete-topic" data-id="${escapeHtml(topic.id)}" data-location="${location}" data-part-id="${escapeHtml(partId)}" aria-label="Delete ${escapeHtml(topic.title)}">×</button>
-      </div>` : ""}
     </div>
     <div class="topic-content${topic.kind === "formula" ? " formula-content" : ""}" data-user-content>${escapeHtml(topic.content)}</div>
     ${visuals ? `<div class="topic-visuals">${visuals}</div>` : ""}
@@ -982,10 +1249,10 @@ function openHomeworkEditor(item = null) {
     eyebrow: "HOMEWORK",
     fields: `${textField("Task", "title", item?.title || "", "What do you need to do?", false)}
       <div class="field"><label for="field-subject">Subject</label><input id="field-subject" name="subject" list="homework-subjects" value="${escapeHtml(subjectValue)}" placeholder="Choose or type a subject" required maxlength="100"><datalist id="homework-subjects">${subjectOptions}</datalist></div>
-      <div class="field"><label for="field-dueAt">Due date and time</label><input id="field-dueAt" name="dueAt" type="datetime-local" value="${localDateTimeValue(item?.dueAt)}" required></div>
-      <label class="reminder-option"><input type="checkbox" name="remind" ${item?.remind !== false ? "checked" : ""}><span>Remind me while the app is open</span></label>`,
+      <div class="field"><label for="field-dueAt">Due date and time (optional)</label><input id="field-dueAt" name="dueAt" type="datetime-local" value="${localDateTimeValue(item?.dueAt)}"></div>
+      <label id="homework-reminder-option" class="reminder-option"${homeworkDueTime(item || {}) === null ? " hidden" : ""}><input type="checkbox" name="remind" ${item?.remind !== false ? "checked" : ""}><span>Remind me while the app is open</span></label>`,
     submit: async values => {
-      let remind = values.get("remind") === "on";
+      let remind = values.get("remind") === "on" && Boolean(values.get("dueAt"));
       let reminderNotice = "";
       if (remind) {
         if (!window.isSecureContext || !("Notification" in window)) {
@@ -1004,7 +1271,7 @@ function openHomeworkEditor(item = null) {
         id: item?.id || makeId(),
         title: values.get("title").trim() || "Homework",
         subject: values.get("subject").trim(),
-        dueAt: new Date(values.get("dueAt")).toISOString(),
+        dueAt: values.get("dueAt") ? new Date(values.get("dueAt")).toISOString() : "",
         completed: item?.completed || false,
         remind
       };
@@ -1020,6 +1287,13 @@ function openHomeworkEditor(item = null) {
       if (reminderNotice) showToast(reminderNotice);
       return true;
     }
+  });
+  const dueAtInput = elements.dialogFields.querySelector("#field-dueAt");
+  const reminderOption = elements.dialogFields.querySelector("#homework-reminder-option");
+  const reminderCheckbox = reminderOption.querySelector("input");
+  dueAtInput.addEventListener("input", () => {
+    reminderOption.hidden = !dueAtInput.value;
+    if (!dueAtInput.value) reminderCheckbox.checked = false;
   });
 }
 
@@ -1203,14 +1477,15 @@ function scheduleHomeworkReminders() {
   reminderTimers.clear();
   if (!("Notification" in window) || window.Notification.permission !== "granted") return;
   for (const item of data.homework) {
-    if (item.completed || item.remind !== true) continue;
-    const delay = Date.parse(item.dueAt) - Date.now();
+    const dueTime = homeworkDueTime(item);
+    if (item.completed || item.remind !== true || dueTime === null) continue;
+    const delay = dueTime - Date.now();
     if (delay <= 0) continue;
     const timer = setTimeout(() => {
       reminderTimers.delete(item.id);
       const current = data.homework.find(entry => entry.id === item.id);
       if (!current || current.completed || current.remind !== true) return;
-      if (Date.parse(current.dueAt) > Date.now()) {
+      if (homeworkDueTime(current) !== null && homeworkDueTime(current) > Date.now()) {
         scheduleHomeworkReminders();
         return;
       }
@@ -1248,13 +1523,21 @@ function confirmDelete(message) {
 
 function handleAction(button) {
   const action = button.dataset.action;
+  if (action === "retry-data-load") {
+    retryDataLoad();
+    return;
+  }
+  if (dataLoadFailed && action !== "import-data") return;
   const subject = activeSubject();
   const chapter = activeChapter();
-  if (action === "toggle-edit-mode") {
-    isEditMode = !isEditMode;
-    render();
-  }
   if (action === "close-subject-drawer") closeSubjectDrawer();
+  if (action === "toggle-subject-menu") {
+    if (elements.subjectDrawer.hidden) openSubjectDrawer();
+    else closeSubjectDrawer();
+  }
+  if (action === "close-item-actions") elements.itemActionsDialog.close();
+  if (action === "context-item-edit") performContextItemAction("edit");
+  if (action === "context-item-delete") performContextItemAction("delete");
   if (action === "select-subject") selectSubject(button.dataset.id);
   if (action === "add-subject") openSubjectEditor();
   if (action === "edit-subject" && subject) openSubjectEditor(subject);
@@ -1294,6 +1577,7 @@ function handleAction(button) {
     const selected = parent?.parts.find(item => item.id === button.dataset.id);
     if (selected) {
       selected.completed = !selected.completed;
+      parent.completed = parent.parts.length > 0 && parent.parts.every(part => part.completed);
       saveData();
     }
   }
@@ -1306,13 +1590,26 @@ function handleAction(button) {
       saveData();
     }
   }
+  if (action === "toggle-part" && chapter) {
+    const part = chapter.parts.find(item => item.id === button.dataset.id);
+    if (!part) return;
+    const expanded = !expandedPartIds.has(part.id);
+    if (expanded) expandedPartIds.add(part.id);
+    else expandedPartIds.delete(part.id);
+    button.setAttribute("aria-expanded", String(expanded));
+    const topicList = document.getElementById(button.getAttribute("aria-controls"));
+    if (topicList) topicList.hidden = !expanded;
+  }
   if (action === "add-part-topic" && chapter) {
     const part = chapter.parts.find(item => item.id === button.dataset.id);
-    if (part) openTopicEditor(part.topics);
-  }
-  if (action === "add-part-formula" && chapter) {
-    const part = chapter.parts.find(item => item.id === button.dataset.id);
-    if (part) openTopicEditor(part.topics, null, "formula");
+    if (part) {
+      expandedPartIds.add(part.id);
+      const card = button.closest(".part-card");
+      card.querySelector(".part-toggle")?.setAttribute("aria-expanded", "true");
+      const topicList = card.querySelector(".part-topics");
+      if (topicList) topicList.hidden = false;
+      openTopicEditor(part.topics);
+    }
   }
   if ((action === "edit-topic" || action === "delete-topic") && chapter) {
     const topics = chapter.parts.find(part => part.id === button.dataset.partId)?.topics;
@@ -1350,17 +1647,14 @@ function handleAction(button) {
   if (action === "export-data") downloadBackup();
   if (action === "import-data") elements.importFile.click();
   if (action === "open-guide") openQuickGuide();
+  if (action === "open-about") document.querySelector("#about-dialog").showModal();
+  if (action === "close-about") document.querySelector("#about-dialog").close();
   if (action === "close-guide") elements.quickGuideDialog.close();
 }
 
-document.querySelector("#add-subject").addEventListener("click", () => openSubjectEditor());
-elements.mobileAddSubject.addEventListener("click", () => {
+elements.addSubjectMenu.addEventListener("click", () => {
   closeSubjectDrawer();
   openSubjectEditor();
-});
-elements.subjectMenuToggle.addEventListener("click", () => {
-  if (elements.subjectDrawer.hidden) openSubjectDrawer();
-  else closeSubjectDrawer();
 });
 document.querySelector("#close-subject-menu").addEventListener("click", closeSubjectDrawer);
 document.addEventListener("keydown", event => {
@@ -1373,6 +1667,54 @@ document.body.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (button) handleAction(button);
 });
+let holdTimer = null;
+let heldElement = null;
+let holdOrigin = null;
+let suppressHeldClickUntil = 0;
+function cancelItemHold() {
+  clearTimeout(holdTimer);
+  holdTimer = null;
+  heldElement = null;
+  holdOrigin = null;
+}
+document.body.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || event.target.closest("#item-actions-dialog")) return;
+  const element = event.target.closest("[data-context-type]");
+  if (!element) return;
+  cancelItemHold();
+  heldElement = element;
+  holdOrigin = { x: event.clientX, y: event.clientY };
+  holdTimer = window.setTimeout(() => {
+    if (!heldElement?.isConnected) return;
+    suppressHeldClickUntil = Date.now() + 900;
+    openItemActions(heldElement);
+    holdTimer = null;
+  }, 550);
+});
+document.body.addEventListener("pointermove", event => {
+  if (!holdOrigin) return;
+  if (Math.hypot(event.clientX - holdOrigin.x, event.clientY - holdOrigin.y) > 12) cancelItemHold();
+});
+document.body.addEventListener("pointerup", cancelItemHold);
+document.body.addEventListener("pointercancel", cancelItemHold);
+document.body.addEventListener("click", event => {
+  if (Date.now() > suppressHeldClickUntil || event.target.closest("#item-actions-dialog")) return;
+  const target = event.target.closest("[data-context-type]");
+  if (!target) return;
+  suppressHeldClickUntil = 0;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+document.body.addEventListener("contextmenu", event => {
+  const element = event.target.closest("[data-context-type]");
+  if (!element) return;
+  event.preventDefault();
+  openItemActions(element);
+});
+elements.itemActionsDialog.addEventListener("click", event => {
+  if (event.target === elements.itemActionsDialog) elements.itemActionsDialog.close();
+});
+elements.itemActionsDialog.addEventListener("close", () => { contextItem = null; });
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
   if (!elements.form.reportValidity()) return;
@@ -1392,6 +1734,9 @@ elements.dialog.addEventListener("click", event => {
 elements.quickGuideDialog.addEventListener("close", markQuickGuideSeen);
 elements.quickGuideDialog.addEventListener("click", event => {
   if (event.target === elements.quickGuideDialog) elements.quickGuideDialog.close();
+});
+document.querySelector("#about-dialog").addEventListener("click", event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
 });
 function downloadBackup() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -1414,11 +1759,16 @@ elements.importFile.addEventListener("change", async () => {
       const previousData = data;
       const previousSubjectId = activeSubjectId;
       const previousChapterId = activeChapterId;
+      const previousLoadFailed = dataLoadFailed;
+      const previousWarning = startupWarning;
+      dataLoadFailed = false;
+      startupWarning = null;
       data = restored.data;
       normalizeData(data);
       activeSubjectId = data.subjects[0]?.id ?? null;
       activeChapterId = null;
       if (saveData()) {
+        dataNeedsMigration = false;
         const warnings = [];
         if (restored.warnings.removedMedia) warnings.push("Some unsupported pictures were skipped.");
         if (restored.warnings.skippedHomework) warnings.push("Some homework without a readable due date was skipped.");
@@ -1428,6 +1778,8 @@ elements.importFile.addEventListener("change", async () => {
         data = previousData;
         activeSubjectId = previousSubjectId;
         activeChapterId = previousChapterId;
+        dataLoadFailed = previousLoadFailed;
+        startupWarning = previousWarning;
         render();
       }
     }
@@ -1439,9 +1791,13 @@ elements.importFile.addEventListener("change", async () => {
   }
 });
 
-if (dataNeedsMigration) saveData();
+if (dataLoadFailed) render();
+else if (dataNeedsMigration) saveData();
 else render();
-if (startupWarning) showToast(startupWarning);
+if (startupWarning) {
+  showToast(startupWarning);
+  startupWarning = null;
+}
 if (shouldShowQuickGuide()) openQuickGuide();
 
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");

@@ -1,6 +1,9 @@
 const STORAGE_KEY = "study-nest-data-v1";
 const RECOVERY_STORAGE_KEY = "study-nest-data-recovery-v1";
 const MAX_RECOVERY_COPY_LENGTH = 500000;
+const INDEXED_DB_NAME = "study-nest-storage";
+const INDEXED_DB_VERSION = 1;
+const INDEXED_DB_STORE = "snapshots";
 const THEME_KEY = "study-nest-theme";
 const LANGUAGE_KEY = "study-nest-language";
 const COLORS = [
@@ -21,6 +24,7 @@ const BADINI_TRANSLATIONS = {
   "Study Nest couldn't read saved data. Your saved data has not been changed.": "Study Nest نەشیا داتایێن پاشەکەفتکری بخوینیت. داتایێن تە نەهاتییە گوهۆڕین.",
   "Study data recovered from its backup copy.": "داتایێن خوێندنێ ژ پاشەکەفتا دووەم هاتن ڤەگەڕاندن.",
   "Changes are saved in the recovery copy; the main copy could not be updated.": "گوهۆڕین هاتن پاشەکەفتکرن، لێ نەشیا پاشەکەفتا سەرەکی نوو بکەت.",
+  "Study data was saved, but its extra recovery copy could not be updated.": "داتایێن خوێندنێ هاتن پاشەکەفتکرن، لێ نەشیا پاشەکەفتا ڤەگەڕاندنێ نوو بکەت.",
   "Couldn't save changes. Keep this page open and download a backup before closing.": "نەشیا گوهۆڕینان پاشەکەفت بکەت. ڤێ پەڕێ ڤەکری بهێلە و بەرێ داخستنێ پاشەکەفتەکێ دابگرە.",
   "Your saved data could not be loaded. Restore a backup before making changes.": "نەشیا داتایێن پاشەکەفتکری بخوینیت. بەرێ گوهۆڕینان پاشەکەفتەکێ ڤەگەڕێنە.",
   "Try again": "دووبارە هەوڵ بدە",
@@ -342,7 +346,7 @@ function applyTheme(theme) {
     rootStyle.setProperty("--purple-soft", isDark
       ? `color-mix(in srgb, ${customColor} 20%, #1d1e2c)`
       : `color-mix(in srgb, ${customColor} 13%, white)`);
-  } else if (!recoveredSavedData) {
+  } else {
     rootStyle.setProperty("--purple", isDark ? palette.dark : palette.light);
     rootStyle.setProperty("--purple-dark", isDark ? palette.darkText : palette.lightText);
     rootStyle.setProperty("--purple-soft", isDark ? palette.darkSoft : palette.lightSoft);
@@ -385,11 +389,14 @@ function setLanguagePreference(preference) {
 
 let startupWarning = null;
 let dataLoadFailed = false;
+let localStorageHadData = false;
 let recoveredSavedData = false;
 let recoveryCopyNeedsSync = false;
 let storageRevision = 0;
+let indexedDbWriteQueue = Promise.resolve();
+let indexedDbNeedsSync = false;
 let data = loadData();
-let dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync;
+let dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync || indexedDbNeedsSync;
 let activeSubjectId = data.subjects[0]?.id ?? null;
 let activeChapterId = null;
 let activeSection = "study";
@@ -406,6 +413,7 @@ function makeId() {
 function loadData() {
   startupWarning = null;
   dataLoadFailed = false;
+  localStorageHadData = false;
   recoveredSavedData = false;
   recoveryCopyNeedsSync = false;
   storageRevision = 0;
@@ -414,6 +422,7 @@ function loadData() {
   try {
     primaryRaw = localStorage.getItem(STORAGE_KEY);
     recoveryRaw = localStorage.getItem(RECOVERY_STORAGE_KEY);
+    localStorageHadData = primaryRaw !== null || recoveryRaw !== null;
   } catch (error) {
     console.error("Could not read saved study data.", error);
     dataLoadFailed = true;
@@ -438,6 +447,111 @@ function loadData() {
   return selected.data;
 }
 
+function openStudyDatabase() {
+  return new Promise((resolve, reject) => {
+    let request;
+    try {
+      request = indexedDB.open(INDEXED_DB_NAME, INDEXED_DB_VERSION);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(INDEXED_DB_STORE)) {
+        database.createObjectStore(INDEXED_DB_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open the study-data database."));
+  });
+}
+
+async function readIndexedDbData() {
+  if (!("indexedDB" in window)) return null;
+  const database = await openStudyDatabase();
+  try {
+    const serialized = await new Promise((resolve, reject) => {
+      const transaction = database.transaction(INDEXED_DB_STORE, "readonly");
+      const request = transaction.objectStore(INDEXED_DB_STORE).get("current");
+      request.onsuccess = () => resolve(request.result ?? null);
+      request.onerror = () => reject(request.error || new Error("Could not read the study-data database."));
+      transaction.onabort = () => reject(transaction.error || new Error("The study-data read was interrupted."));
+    });
+    return { found: serialized !== null, parsed: parseStoredData(serialized, "IndexedDB backup") };
+  } finally {
+    database.close();
+  }
+}
+
+function writeIndexedDbData(serialized) {
+  const write = indexedDbWriteQueue.then(async () => {
+    const database = await openStudyDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const transaction = database.transaction(INDEXED_DB_STORE, "readwrite");
+        transaction.objectStore(INDEXED_DB_STORE).put(serialized, "current");
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("Could not write the study-data database."));
+        transaction.onabort = () => reject(transaction.error || new Error("The study-data write was interrupted."));
+      });
+    } finally {
+      database.close();
+    }
+  });
+  indexedDbWriteQueue = write.catch(() => {});
+  return write;
+}
+
+async function recoverFromIndexedDb() {
+  if (!("indexedDB" in window)) return false;
+  try {
+    const stored = await readIndexedDbData();
+    if (!stored.found) {
+      indexedDbNeedsSync = storageRevision > 0 || data.subjects.length > 0 || data.homework.length > 0;
+      return false;
+    }
+    const indexed = stored.parsed;
+    if (!indexed) {
+      if (dataLoadFailed || !localStorageHadData) {
+        dataLoadFailed = true;
+        startupWarning = "Study Nest couldn't read saved data. Your saved data has not been changed.";
+      }
+      return false;
+    }
+    if (!dataLoadFailed && indexed.revision <= storageRevision) {
+      indexedDbNeedsSync = indexed.revision < storageRevision;
+      return false;
+    }
+    data = indexed.data;
+    storageRevision = indexed.revision;
+    recoveredSavedData = true;
+    recoveryCopyNeedsSync = true;
+    indexedDbNeedsSync = true;
+    dataLoadFailed = false;
+    activeSubjectId = data.subjects[0]?.id ?? null;
+    activeChapterId = null;
+    startupWarning = "Study data recovered from its backup copy.";
+    return true;
+  } catch (error) {
+    console.warn("Could not check the IndexedDB study-data copy.", error);
+    indexedDbNeedsSync = !dataLoadFailed &&
+      (storageRevision > 0 || data.subjects.length > 0 || data.homework.length > 0);
+    return false;
+  }
+}
+
+async function requestPersistentStorage() {
+  if (!navigator.storage?.persist || !navigator.storage?.persisted) return;
+  try {
+    if (!(await navigator.storage.persisted()) && !(await navigator.storage.persist())) {
+      console.info("The browser did not grant persistent storage for Study Nest.");
+    }
+  } catch (error) {
+    console.warn("Could not request persistent browser storage.", error);
+  }
+}
+
 function parseStoredData(raw, source) {
   if (raw === null) return null;
   try {
@@ -454,14 +568,15 @@ function parseStoredData(raw, source) {
   }
 }
 
-function retryDataLoad() {
+async function retryDataLoad() {
   data = loadData();
+  await recoverFromIndexedDb();
   if (dataLoadFailed) {
     render();
     showToast(startupWarning);
     return;
   }
-  dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync;
+  dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync || indexedDbNeedsSync;
   activeSubjectId = data.subjects[0]?.id ?? null;
   activeChapterId = null;
   if (dataNeedsMigration) saveData();
@@ -735,6 +850,7 @@ function saveData() {
   }
   const revision = Math.max(Date.now(), storageRevision + 1);
   const serialized = JSON.stringify({ format: "study-nest-storage", revision, data });
+  const indexedDbAvailable = "indexedDB" in window;
   let recoverySaved = false;
   let primarySaved = false;
   let recoveryError = null;
@@ -762,7 +878,18 @@ function saveData() {
     primaryError = error;
     console.error("Could not save study data to its primary copy.", error);
   }
-  if (!recoverySaved && !primarySaved) {
+  if (indexedDbAvailable) {
+    writeIndexedDbData(serialized).then(() => {
+      if (storageRevision <= revision) indexedDbNeedsSync = false;
+    }).catch(error => {
+      if (storageRevision <= revision) indexedDbNeedsSync = true;
+      console.error("Could not save the IndexedDB study-data copy.", error);
+      showToast(primarySaved || recoverySaved
+        ? "Study data was saved, but its extra recovery copy could not be updated."
+        : "Couldn't save changes. Keep this page open and download a backup before closing.");
+    });
+  }
+  if (!recoverySaved && !primarySaved && !indexedDbAvailable) {
     console.error("Could not save study data to either storage copy.", { recoveryError, primaryError });
     render();
     showToast("Couldn't save changes. Keep this page open and download a backup before closing.");
@@ -771,8 +898,8 @@ function saveData() {
   }
   storageRevision = revision;
   dataNeedsMigration = false;
-  recoveredSavedData = !primarySaved && recoverySaved;
-  if (primarySaved && recoverySaved) dataLoadFailed = false;
+  recoveredSavedData = !primarySaved && (recoverySaved || indexedDbAvailable);
+  if (primarySaved || recoverySaved || indexedDbAvailable) dataLoadFailed = false;
   render();
   if (!primarySaved) {
     startupWarning = "Changes are saved in the recovery copy; the main copy could not be updated.";
@@ -1791,14 +1918,34 @@ elements.importFile.addEventListener("change", async () => {
   }
 });
 
-if (dataLoadFailed) render();
-else if (dataNeedsMigration) saveData();
-else render();
-if (startupWarning) {
+async function initializeApp() {
+  document.body.inert = true;
+  document.body.setAttribute("aria-busy", "true");
+  await recoverFromIndexedDb();
+  dataNeedsMigration = normalizeData(data) || recoveredSavedData || recoveryCopyNeedsSync || indexedDbNeedsSync;
+  if (dataLoadFailed) render();
+  else if (dataNeedsMigration) saveData();
+  else render();
+  if (startupWarning) {
+    showToast(startupWarning);
+    startupWarning = null;
+  }
+  if (shouldShowQuickGuide()) openQuickGuide();
+  void requestPersistentStorage();
+  document.body.inert = false;
+  document.body.removeAttribute("aria-busy");
+}
+
+initializeApp().catch(error => {
+  console.error("Could not initialize Study Nest storage.", error);
+  dataLoadFailed = true;
+  startupWarning = "Study Nest couldn't read saved data. Your saved data has not been changed.";
+  render();
   showToast(startupWarning);
   startupWarning = null;
-}
-if (shouldShowQuickGuide()) openQuickGuide();
+  document.body.inert = false;
+  document.body.removeAttribute("aria-busy");
+});
 
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 systemTheme.addEventListener?.("change", event => {

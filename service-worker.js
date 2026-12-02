@@ -1,4 +1,4 @@
-const CACHE_NAME = "study-nest-shell-v15";
+const CACHE_NAME = "study-nest-shell-v18";
 const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon.png"];
 
 self.addEventListener("install", event => {

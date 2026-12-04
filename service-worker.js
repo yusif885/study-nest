@@ -1,4 +1,4 @@
-const CACHE_NAME = "study-nest-shell-v27";
+const CACHE_NAME = "study-nest-shell-v28";
 const APP_FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon.png",
   "./fonts/NotoSansArabic-Regular.ttf", "./fonts/NotoSansArabic-Medium.ttf", "./fonts/NotoSansArabic-Bold.ttf"

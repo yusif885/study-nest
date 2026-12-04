@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#141520">
+  <meta name="theme-color" content="#101015">
   <meta name="description" content="A simple study and homework organizer.">
   <title>Study Nest</title>
   <script>
@@ -17,10 +17,13 @@
       const savedLanguage = localStorage.getItem("study-nest-language");
       document.documentElement.lang = savedLanguage === "badini" ? "ku-Arab" : "en";
       document.documentElement.dir = savedLanguage === "badini" ? "rtl" : "ltr";
+      document.querySelector('meta[name="theme-color"]').content =
+        document.documentElement.dataset.theme === "light" ? "#f7f7f5" : "#101015";
     } catch {
       document.documentElement.dataset.theme = "dark";
       document.documentElement.lang = "en";
       document.documentElement.dir = "ltr";
+      document.querySelector('meta[name="theme-color"]').content = "#101015";
     }
   </script>
   <link rel="manifest" href="manifest.webmanifest">
@@ -33,10 +36,10 @@
     <main class="main-content">
       <header class="mobile-header">
         <div class="mobile-header-start">
-          <button id="chapter-back" class="icon-button chapter-back-button" type="button" data-action="back-subject" aria-label="Back" hidden>←</button>
+          <button id="chapter-back" class="icon-button chapter-back-button" type="button" data-action="back-subject" aria-label="Back" hidden><span data-icon="arrowLeft"></span></button>
           <button class="header-subject-switcher" type="button" data-action="toggle-subject-menu" aria-expanded="false" aria-label="Choose subject">
-            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 8c4.2-1.5 7.9-.9 11 1.7v15c-3.1-2.6-6.8-3.2-11-1.7zM27 8c-4.2-1.5-7.9-.9-11 1.7v15c3.1-2.6 6.8-3.2 11-1.7z"/></svg></span>
-            <span id="header-subject-name" class="header-subject-name" data-user-content>Choose subject</span><span class="header-subject-chevron" aria-hidden="true">⌄</span>
+            <span class="header-subject-dot" aria-hidden="true"></span>
+            <span id="header-subject-name" class="header-subject-name" data-user-content>Choose subject</span><span class="header-subject-chevron" aria-hidden="true"><span data-icon="chevronDown"></span></span>
           </button>
         </div>
       </header>
@@ -49,18 +52,18 @@
   <div id="subject-drawer" class="subject-drawer" role="dialog" aria-label="Subject switcher" hidden>
     <button class="subject-drawer-backdrop" type="button" data-action="close-subject-drawer" aria-label="Close subject switcher"></button>
     <section class="subject-drawer-panel" aria-label="Subject switcher">
-      <div class="subject-drawer-heading"><h2>Subjects</h2><button id="close-subject-menu" class="icon-button" type="button" aria-label="Close subjects">×</button></div>
+      <div class="subject-drawer-heading"><h2>Subjects</h2><button id="close-subject-menu" class="icon-button" type="button" aria-label="Close subjects"><span data-icon="close"></span></button></div>
       <nav id="subject-options" class="mobile-subjects" aria-label="Your subjects"></nav>
-      <button id="add-subject-menu" class="button button-primary mobile-drawer-add" type="button">＋ Add subject</button>
+      <button id="add-subject-menu" class="button button-primary mobile-drawer-add" type="button"><span data-icon="plus"></span><span>Add subject</span></button>
     </section>
   </div>
 
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <nav class="bottom-nav" aria-label="Main pages">
-    <button class="bottom-nav-button active" type="button" data-section-target="study" aria-current="page"><span aria-hidden="true">▤</span><span>Study</span></button>
-    <button class="bottom-nav-button" type="button" data-section-target="progress"><span aria-hidden="true">◴</span><span>Progress</span></button>
-    <button class="bottom-nav-button" type="button" data-section-target="homework"><span aria-hidden="true">✓</span><span>Homework</span></button>
-    <button class="bottom-nav-button" type="button" data-section-target="settings"><span aria-hidden="true">⚙</span><span>Settings</span></button>
+    <button class="bottom-nav-button active" type="button" data-section-target="study" aria-current="page"><span data-icon="book"></span><span>Study</span></button>
+    <button class="bottom-nav-button" type="button" data-section-target="homework"><span data-icon="homework"></span><span>Homework</span></button>
+    <button class="bottom-nav-button" type="button" data-section-target="progress"><span data-icon="progress"></span><span>Progress</span></button>
+    <button class="bottom-nav-button" type="button" data-section-target="settings"><span data-icon="settings"></span><span>Settings</span></button>
   </nav>
 
   <dialog id="editor-dialog" class="editor-dialog">
@@ -70,7 +73,7 @@
           <div id="dialog-eyebrow" class="eyebrow">ADD TO YOUR STUDY NEST</div>
           <h2 id="dialog-title">Add a subject</h2>
         </div>
-        <button class="icon-button close-button" type="button" aria-label="Close dialog">×</button>
+        <button class="icon-button close-button" type="button" aria-label="Close dialog"><span data-icon="close"></span></button>
       </div>
       <div id="dialog-fields" class="dialog-fields"></div>
       <div class="dialog-actions">
@@ -82,7 +85,7 @@
 
   <dialog id="quick-guide-dialog" class="editor-dialog quick-guide-dialog" aria-labelledby="quick-guide-title">
     <div class="quick-guide">
-      <div class="quick-guide-badge" aria-hidden="true">▤</div>
+      <div class="quick-guide-badge" aria-hidden="true"><span data-icon="bookOpen"></span></div>
       <div class="eyebrow">QUICK GUIDE</div>
       <h2 id="quick-guide-title">Welcome to Study Nest</h2>
       <p class="quick-guide-intro">Three quick tips to get started.</p>
@@ -106,7 +109,7 @@
 
   <dialog id="about-dialog" class="editor-dialog quick-guide-dialog" aria-labelledby="about-title">
     <div class="quick-guide">
-      <div class="quick-guide-badge" aria-hidden="true">ⓘ</div>
+      <div class="quick-guide-badge" aria-hidden="true"><span data-icon="info"></span></div>
       <h2 id="about-title">About Study Nest</h2>
       <p class="quick-guide-intro">A calm place to organize your studies and homework.</p>
       <p class="about-version">Version 1.2.0</p>

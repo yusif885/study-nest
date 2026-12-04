@@ -1,5 +1,8 @@
-const CACHE_NAME = "study-nest-shell-v18";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon.png"];
+const CACHE_NAME = "study-nest-shell-v27";
+const APP_FILES = [
+  "./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon.png",
+  "./fonts/NotoSansArabic-Regular.ttf", "./fonts/NotoSansArabic-Medium.ttf", "./fonts/NotoSansArabic-Bold.ttf"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
